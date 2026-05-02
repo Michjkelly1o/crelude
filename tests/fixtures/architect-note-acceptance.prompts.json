@@ -1,0 +1,197 @@
+[
+  {
+    "id": "mux-media-needs-object-storage",
+    "userPrompt": "Dog video MVP with Mux",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["Mux", "Clerk", "Next.js"],
+    "expected": {
+      "mustInclude": ["mux", "cloudflare-r2", "next-js", "clerk"],
+      "mustExclude": [],
+      "noteContains": ["Cloudflare R2"]
+    }
+  },
+  {
+    "id": "auth-js-needs-database",
+    "userPrompt": "Forum with Auth.js",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Auth.js", "Next.js"],
+    "expected": {
+      "mustInclude": ["auth-js", "next-js", "supabase"],
+      "mustExclude": [],
+      "noteContains": ["Supabase"]
+    }
+  },
+  {
+    "id": "stripe-needs-transactional-email",
+    "userPrompt": "Paid checkout",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Stripe", "Next.js"],
+    "expected": {
+      "mustInclude": ["stripe", "resend", "next-js"],
+      "mustExclude": []
+    }
+  },
+  {
+    "id": "stripe-already-has-resend",
+    "userPrompt": "SaaS billing",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Stripe", "Resend", "Next.js"],
+    "expected": {
+      "mustInclude": ["stripe", "resend", "next-js"],
+      "mustExclude": [],
+      "maxIdCount": { "resend": 1 }
+    }
+  },
+  {
+    "id": "auth-dedup-clerk-vs-supabase-auth",
+    "userPrompt": "App stack",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Clerk", "Supabase Auth", "Supabase"],
+    "expected": {
+      "mustInclude": ["supabase"],
+      "mustExclude": [],
+      "maxCategoryCount": { "authentication": 1 }
+    }
+  },
+  {
+    "id": "sql-nosql-compat",
+    "userPrompt": "CRM prototype",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["Supabase", "Firebase", "Clerk"],
+    "expected": {
+      "mustInclude": ["clerk"],
+      "atMostOneOf": [["supabase", "firebase"]]
+    }
+  },
+  {
+    "id": "payments-dedup-triple",
+    "userPrompt": "Many payment options",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Stripe", "Lemon Squeezy", "Paddle"],
+    "expected": {
+      "mustExclude": [],
+      "maxPaymentCount": 1
+    }
+  },
+  {
+    "id": "next-only-no-extra-host",
+    "userPrompt": "Single-page app",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["Next.js"],
+    "expected": {
+      "mustInclude": ["next-js"],
+      "mustExclude": ["vercel"]
+    }
+  },
+  {
+    "id": "ui-dev-dedup-shadcn-radix",
+    "userPrompt": "Design system",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["shadcn/ui", "Radix UI"],
+    "expected": {
+      "maxCategoryCount": { "ui_dev_tools": 1 }
+    }
+  },
+  {
+    "id": "hosting-dedup-vercel-netlify",
+    "userPrompt": "Deploy everywhere",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["Vercel", "Netlify"],
+    "expected": {
+      "maxCategoryCount": { "frontend_and_hosting": 1 }
+    }
+  },
+  {
+    "id": "automation-dedup-n8n-make",
+    "userPrompt": "Automate tasks",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["n8n", "Make"],
+    "expected": {
+      "maxCategoryCount": { "workflow_automation": 1 }
+    }
+  },
+  {
+    "id": "email-dedup-triple",
+    "userPrompt": "Transactional email options",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Resend", "SendGrid", "Mailgun"],
+    "expected": {
+      "maxCategoryCount": { "email_and_messaging": 1 }
+    }
+  },
+  {
+    "id": "cms-dedup-sanity-contentful",
+    "userPrompt": "Headless CMS",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Sanity", "Contentful"],
+    "expected": {
+      "maxCategoryCount": { "cms_and_content": 1 }
+    }
+  },
+  {
+    "id": "pinecone-openai-coexist",
+    "userPrompt": "RAG agent",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Pinecone", "OpenAI", "Next.js"],
+    "expected": {
+      "mustInclude": ["pinecone", "openai-api", "next-js"]
+    }
+  },
+  {
+    "id": "analytics-dedup-posthog-datadog",
+    "userPrompt": "Observability",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["PostHog", "Datadog"],
+    "expected": {
+      "maxCategoryCount": { "analytics_and_monitoring": 1 }
+    }
+  },
+  {
+    "id": "frontend-dedup-next-astro",
+    "userPrompt": "Docs site",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["Next.js", "Astro"],
+    "expected": {
+      "maxCategoryCount": { "frontend_and_hosting": 1 }
+    }
+  },
+  {
+    "id": "workflow-dedup-inngest-trigger",
+    "userPrompt": "Background jobs",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Inngest", "Trigger.dev"],
+    "expected": {
+      "maxCategoryCount": { "workflow_automation": 1 }
+    }
+  },
+  {
+    "id": "typing-nextjs-fuzzy",
+    "userPrompt": "Web app",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["Next js"],
+    "expected": {
+      "mustInclude": ["next-js"],
+      "mustExclude": ["vercel"]
+    }
+  },
+  {
+    "id": "saas-starter-clerk-stripe",
+    "userPrompt": "SaaS MVP",
+    "primaryGoal": "saas",
+    "requested_tools_raw": ["Clerk", "Stripe", "Supabase", "Next.js"],
+    "expected": {
+      "mustInclude": ["clerk", "stripe", "supabase", "next-js", "resend"],
+      "maxCategoryCount": { "authentication": 1 }
+    }
+  },
+  {
+    "id": "stack-changed-emits-events",
+    "userPrompt": "Video",
+    "primaryGoal": "personal",
+    "requested_tools_raw": ["Mux", "Next.js"],
+    "expected": {
+      "mustInclude": ["mux", "next-js", "cloudflare-r2"],
+      "eventsMin": 1
+    }
+  }
+]

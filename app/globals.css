@@ -1,0 +1,329 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ── Theme tokens (Tailwind v4 @theme inline) ────────────── */
+@theme inline {
+  /* Fonts — Geist vars come from next/font on <body>; fall back to system stacks */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-heading: 'Instrument Serif', serif;
+
+  /* Semantic color tokens → map to CSS vars */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  
+  /* Charts */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Brand accent colors — workflow node colors */
+  --color-node-input: var(--node-input);
+  --color-node-process: var(--node-process);
+  --color-node-output: var(--node-output);
+  --color-node-decision: var(--node-decision);
+
+  /* Border radii — use --radius-base from :root / .dark (avoids self-referential var(--radius)) */
+  --radius: var(--radius-base);
+  --radius-sm: calc(var(--radius-base) * 0.6);
+  --radius-md: calc(var(--radius-base) * 0.8);
+  --radius-lg: var(--radius-base);
+  --radius-xl: calc(var(--radius-base) * 1.4);
+  --radius-2xl: calc(var(--radius-base) * 1.8);
+}
+
+/* ── Light theme (Origin UI) ──────────────────────────────── */
+:root {
+  --radius-base: 0.625rem;
+  --radius: var(--radius-base);
+  --card: #ffffff;
+  --ring: #d4d4d8;
+  --input: #d4d4d8;
+  --muted: #f4f4f5;
+  --accent: #f4f4f5;
+  --border: #e4e4e7;
+  --chart-1: #ea580c;
+  --chart-2: #0d9488;
+  --chart-3: #164e63;
+  --chart-4: #fbbf24;
+  --chart-5: #f59e0b;
+  --popover: #ffffff;
+  --primary: #18181b;
+  --sidebar: #fafafa;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --secondary: #f4f4f5;
+  --background: #ffffff;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --foreground: #0a0a0a;
+  --destructive: #ef4444;
+  --sidebar-ring: #d4d4d8;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-border: #e4e4e7;
+  --card-foreground: #0a0a0a;
+  --sidebar-primary: #18181b;
+  --muted-foreground: #71717a;
+  --accent-foreground: #18181b;
+  --popover-foreground: #0a0a0a;
+  --primary-foreground: #fafafa;
+  --sidebar-foreground: #0a0a0a;
+  --secondary-foreground: #18181b;
+  --destructive-foreground: #ef4444;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-primary-foreground: #fafafa;
+  --dotbackground: #d7d7d7;
+}
+
+/* ── Dark theme (Origin UI) ───────────────────────────────── */
+.dark {
+  --radius-base: 0.625rem;
+  --radius: var(--radius-base);
+  --card: #0a0a0a;
+  --ring: #52525b;
+  --input: #27272a;
+  --muted: #18181b;
+  --accent: #18181b;
+  --border: #27272a;
+  --chart-1: #1d4ed8;
+  --chart-2: #10b981;
+  --chart-3: #f59e0b;
+  --chart-4: #8b5cf6;
+  --chart-5: #f43f5e;
+  --popover: #0a0a0a;
+  --primary: #fafafa;
+  --sidebar: #171717;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --secondary: #27272a;
+  --background: #0a0a0a;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --foreground: #fafafa;
+  /* Destructive: same red family as light mode so text + solid buttons stay legible */
+  --destructive: #ef4444;
+  --sidebar-ring: #52525b;
+  --sidebar-accent: #262626;
+  --sidebar-border: #27272a;
+  --card-foreground: #fafafa;
+  --sidebar-primary: #1d4ed8;
+  --muted-foreground: #a1a1aa;
+  --accent-foreground: #fafafa;
+  --popover-foreground: #fafafa;
+  --primary-foreground: #18181b;
+  --sidebar-foreground: #fafafa;
+  --secondary-foreground: #fafafa;
+  --destructive-foreground: #fafafa;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-primary-foreground: #fafafa;
+  --dotbackground: #373737;
+}
+
+/* Workflow diagram: edges/labels follow theme (used in WorkflowDiagram inline styles) */
+.workflow-canvas {
+  /* 1. Restore the visible color for the lines and arrows */
+  --workflow-edge: var(--muted-foreground);
+  /* Tool → primary dependency edges (dashed) */
+  --workflow-edge-dep: var(--muted-foreground);
+  --workflow-edge-label-fill: var(--foreground);
+  --workflow-edge-label-bg: var(--card);
+  --workflow-edge-label-stroke: var(--border);
+
+  /* 2. The correct way to remove the lighter dark mode background box */
+  --xy-background-color: transparent;
+  
+  /* 3. React Flow Zoom Control overrides */
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-controls-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* ── React Flow workflow: strip library default node chrome ─── */
+.workflow-canvas .react-flow__node {
+  outline: none !important;
+}
+
+.workflow-canvas .react-flow__node:focus,
+.workflow-canvas .react-flow__node:focus-visible,
+.workflow-canvas .react-flow__node:focus-within {
+  outline: none !important;
+}
+
+.workflow-canvas .react-flow__node-input,
+.workflow-canvas .react-flow__node-output,
+.workflow-canvas .react-flow__node-default {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  width: auto;
+  min-width: 0;
+}
+
+.workflow-canvas .react-flow__node-input.selectable:hover,
+.workflow-canvas .react-flow__node-output.selectable:hover,
+.workflow-canvas .react-flow__node-default.selectable:hover,
+.workflow-canvas .react-flow__node-input.selectable.selected,
+.workflow-canvas .react-flow__node-input.selectable:focus,
+.workflow-canvas .react-flow__node-input.selectable:focus-visible,
+.workflow-canvas .react-flow__node-output.selectable.selected,
+.workflow-canvas .react-flow__node-output.selectable:focus,
+.workflow-canvas .react-flow__node-output.selectable:focus-visible,
+.workflow-canvas .react-flow__node-default.selectable.selected,
+.workflow-canvas .react-flow__node-default.selectable:focus,
+.workflow-canvas .react-flow__node-default.selectable:focus-visible {
+  box-shadow: none;
+}
+
+/* ── Base layer ───────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ── Typography utilities ────────────────────────────────── */
+@layer utilities {
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+
+  /* Skeleton pulse animation */
+  .skeleton-pulse {
+    animation: skeletonPulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    background: linear-gradient(
+      90deg,
+      #e4e4e7 0%,
+      #f4f4f5 50%,
+      #e4e4e7 100%
+    );
+    background-size: 200% 100%;
+  }
+  .dark .skeleton-pulse {
+    background: linear-gradient(
+      90deg,
+      #27272a 0%,
+      #3f3f46 50%,
+      #27272a 100%
+    );
+  }
+
+  @keyframes skeletonPulse {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Fade in from below */
+  .fade-in {
+    animation: fadeIn 0.35s ease-out forwards;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Slide in from left */
+  .slide-in {
+    animation: slideIn 0.25s ease-out forwards;
+  }
+
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}
+
+/* ── React Flow customization ────────────────────────────── */
+.react-flow__node-input .react-flow__node-content,
+.react-flow__node-default .react-flow__node-content,
+.react-flow__node-output .react-flow__node-content {
+  border-radius: 0px;
+}
+
+.react-flow__edge-path {
+  stroke-width: 2;
+}
+
+.react-flow__controls {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--card);
+}
+
+.dark .react-flow__controls {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Scrollbar styling ───────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--input);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
