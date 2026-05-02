@@ -34,3 +34,29 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## GitHub and Vercel (this repo)
+
+**Prerequisites:** Git is configured with your name and email (this repo used a local identity for the first commit; run `git config user.name` / `user.email` in this folder or use `--global` if you want a different author).
+
+### Push to GitHub
+
+1. Create a **new empty** repository on GitHub (no README/license), e.g. `tech-blueprint-architect`.
+2. In this project directory:
+
+```bash
+git branch -M main
+git remote add origin https://github.com/YOUR_USER/YOUR_REPO.git
+git push -u origin main
+```
+
+Use SSH if you prefer: `git@github.com:YOUR_USER/YOUR_REPO.git`.
+
+### Deploy on Vercel
+
+1. Import the same GitHub repository in [Vercel](https://vercel.com/new).
+2. Framework preset: **Next.js** (default). Root directory: repo root.
+3. **Environment variables:** add `OPENAI_API_KEY` (required for `/api/generate`). Do not commit `.env.local`; set the key only in the Vercel dashboard.
+4. Deploy. Production URL will be shown after the first build.
+
+`npm run build` should pass locally before pushing (already verified for this snapshot).
