@@ -22,7 +22,11 @@
 
 # misc
 .DS_Store
+Thumbs.db
 *.pem
+.idea/
+*.log
+.eslintcache
 
 # debug
 npm-debug.log*
