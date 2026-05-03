@@ -1,3 +1,7 @@
+# tech-architect-blueprint
+
+SaaS **Tech Blueprint Architect** — Next.js app that generates architecture blueprints (stack, workflow diagram, financial forecast) via a split OpenAI pipeline.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
@@ -37,26 +41,24 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## GitHub and Vercel (this repo)
 
-**Prerequisites:** Git is configured with your name and email (this repo used a local identity for the first commit; run `git config user.name` / `user.email` in this folder or use `--global` if you want a different author).
+**Prerequisites:** Git is configured with your name and email (run `git config user.name` / `user.email` in this folder or use `--global`).
 
-### Push to GitHub
+### Remote
 
-1. Create a **new empty** repository on GitHub (no README/license), e.g. `tech-blueprint-architect`.
-2. In this project directory:
+This repo is hosted at [github.com/Michjkelly1o/tech-architect-blueprint](https://github.com/Michjkelly1o/tech-architect-blueprint).
 
 ```bash
-git branch -M main
-git remote add origin https://github.com/YOUR_USER/YOUR_REPO.git
+git remote add origin https://github.com/Michjkelly1o/tech-architect-blueprint.git
 git push -u origin main
 ```
 
-Use SSH if you prefer: `git@github.com:YOUR_USER/YOUR_REPO.git`.
+Use SSH if you prefer: `git@github.com:Michjkelly1o/tech-architect-blueprint.git`.
 
 ### Deploy on Vercel
 
-1. Import the same GitHub repository in [Vercel](https://vercel.com/new).
+1. Import this repository in [Vercel](https://vercel.com/new).
 2. Framework preset: **Next.js** (default). Root directory: repo root.
 3. **Environment variables:** add `OPENAI_API_KEY` (required for `/api/generate`). Do not commit `.env.local`; set the key only in the Vercel dashboard.
 4. Deploy. Production URL will be shown after the first build.
 
-`npm run build` should pass locally before pushing (already verified for this snapshot).
+Run `npm run build` locally before pushing when you change dependencies or configuration.
