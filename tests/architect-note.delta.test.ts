@@ -7,36 +7,56 @@ import {
 } from '@/lib/pipeline/architect-note';
 
 describe('composeDeterministicArchitectNote', () => {
-  it('returns null when stack multiset unchanged and no flags', () => {
+  it('always returns markdown (blank-canvas style when no user tool labels passed)', () => {
     const stack = ['next-js', 'supabase'] as const;
-    expect(composeDeterministicArchitectNote([...stack], [...stack], [])).toBeNull();
+    const md = composeDeterministicArchitectNote([...stack], [...stack], []);
+    expect(md).not.toBeNull();
+    expect(md).toContain('## Recommended tools');
+    expect(md).toContain('## Architectural rationale');
+    expect(md).toMatch(/Highly optimized|production-ready stack/i);
   });
 
-  it('returns markdown when a tool is removed by rules', () => {
+  it('returns structured sections when a tool is removed by rules', () => {
     const original = ['next-js', 'vercel', 'supabase'] as const;
     const final = ['next-js', 'supabase'] as const;
     const flags = [
       'DEDUPLICATED: Kept: Next.js, Supabase. Omitted: Vercel.',
     ];
-    const md = composeDeterministicArchitectNote([...original], [...final], flags);
+    const md = composeDeterministicArchitectNote(
+      [...original],
+      [...final],
+      flags,
+      [],
+      undefined,
+      ['Next.js', 'Vercel', 'Supabase'],
+      true
+    );
     expect(md).not.toBeNull();
-    expect(md).toContain('## What you asked for');
-    expect(md).toContain('## What we recommend');
+    expect(md).toContain('## Requested stack');
+    expect(md).toContain('## System adjustments');
     expect(md).toContain('**Removed:**');
-    expect(md).toContain('## Why we made these changes');
-    expect(md).toMatch(/Category deduplication/i);
+    expect(md).toContain('## Architectural rationale');
+    expect(md).toMatch(/[Rr]edundant|single source of truth/i);
   });
 
   it('lists added tools from rule output', () => {
     const original = ['mux'] as const;
     const final = ['mux', 'cloudflare-r2'] as const;
     const flags = ['MISSING_INFRASTRUCTURE: Added Cloudflare R2 for media processing.'];
-    const md = composeDeterministicArchitectNote([...original], [...final], flags);
+    const md = composeDeterministicArchitectNote(
+      [...original],
+      [...final],
+      flags,
+      [],
+      undefined,
+      ['Mux'],
+      true
+    );
     expect(md).toContain('**Added:**');
     expect(md).toMatch(/Cloudflare R2/i);
   });
 
-  it('uses rule events for reasons and lists alternatives', () => {
+  it('uses rule events for deterministic rationale axes (with user-requested tools)', () => {
     const original = ['mux'] as const;
     const final = ['mux', 'cloudflare-r2'] as const;
     const events = [
@@ -52,11 +72,18 @@ describe('composeDeterministicArchitectNote', () => {
         alternativesConsidered: ['supabase', 'uploadthing'],
       },
     ];
-    const md = composeDeterministicArchitectNote([...original], [...final], [], [], events);
+    const md = composeDeterministicArchitectNote(
+      [...original],
+      [...final],
+      [],
+      [],
+      events,
+      ['Mux'],
+      true
+    );
     expect(md).not.toBeNull();
-    expect(md).toMatch(/Filled infrastructure gaps/i);
-    expect(md).toContain('Alternatives considered');
-    expect(md).toContain('Uploadthing');
+    expect(md).toContain('## Architectural rationale');
+    expect(md).toMatch(/[Ff]oundational architecture layers were injected/i);
   });
 });
 
@@ -89,7 +116,7 @@ describe('buildStackDeltaLedger', () => {
 
 describe('appendOptionalArchitectPolish', () => {
   it('appends short polish when safe', () => {
-    const base = '## What you asked for\n\n- A';
+    const base = '## Architectural rationale\n\nValidated.';
     const out = appendOptionalArchitectPolish(base, 'This keeps your MVP lean and easy to operate.');
     expect(out).toContain('### In short');
     expect(out).toContain('MVP lean');

@@ -14,6 +14,8 @@
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-heading: 'Instrument Serif', serif;
 
+  /* Type scale lives in a second @theme block at end of file (wins over Tailwind defaults + preserves Figma text-5xl = 3rem for Instrument). */
+
   /* Semantic color tokens → map to CSS vars */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -58,6 +60,20 @@
   --color-node-output: var(--node-output);
   --color-node-decision: var(--node-decision);
 
+  /* Stone Primitives mapped to utility classes */
+  --color-stone-25: var(--stone-25);
+  --color-stone-50: var(--stone-50);
+  --color-stone-100: var(--stone-100);
+  --color-stone-200: var(--stone-200);
+  --color-stone-300: var(--stone-300);
+  --color-stone-400: var(--stone-400);
+  --color-stone-500: var(--stone-500);
+  --color-stone-600: var(--stone-600);
+  --color-stone-700: var(--stone-700);
+  --color-stone-800: var(--stone-800);
+  --color-stone-900: var(--stone-900);
+  --color-stone-950: var(--stone-950);
+
   /* Border radii — use --radius-base from :root / .dark (avoids self-referential var(--radius)) */
   --radius: var(--radius-base);
   --radius-sm: calc(var(--radius-base) * 0.6);
@@ -65,6 +81,12 @@
   --radius-lg: var(--radius-base);
   --radius-xl: calc(var(--radius-base) * 1.4);
   --radius-2xl: calc(var(--radius-base) * 1.8);
+  --radius-3xl: 1.5rem;
+
+  /* Custom shadows from Figma */
+  --shadow-card: 0px 2px 4px 0px rgba(0, 0, 0, 0.02);
+  --shadow-dropdown: 0px 1px 3px 0px rgba(0, 0, 0, 0.1), 0px 1px 2px 0px rgba(0, 0, 0, 0.06);
+  --shadow-featured-icon: 0px 1px 1.5px rgba(0, 0, 0, 0.1), 0px 1px 1px rgba(0, 0, 0, 0.06);
 }
 
 /* ── Light theme (Origin UI) ──────────────────────────────── */
@@ -107,6 +129,20 @@
   --sidebar-accent-foreground: #18181b;
   --sidebar-primary-foreground: #fafafa;
   --dotbackground: #d7d7d7;
+
+  /* Stone Primitives */
+  --stone-25: #fbfbf9;
+  --stone-50: #f6f6f4;
+  --stone-100: #f4f4f1;
+  --stone-200: #e7e5e4;
+  --stone-300: #d6d3d1;
+  --stone-400: #a6a09b;
+  --stone-500: #79716b;
+  --stone-600: #57534d;
+  --stone-700: #44403b;
+  --stone-800: #292524;
+  --stone-900: #1c1917;
+  --stone-950: #0c0a09;
 }
 
 /* ── Dark theme (Origin UI) ───────────────────────────────── */
@@ -154,13 +190,16 @@
 
 /* Workflow diagram: edges/labels follow theme (used in WorkflowDiagram inline styles) */
 .workflow-canvas {
-  /* 1. Restore the visible color for the lines and arrows */
-  --workflow-edge: var(--muted-foreground);
-  /* Tool → primary dependency edges (dashed) */
-  --workflow-edge-dep: var(--muted-foreground);
-  --workflow-edge-label-fill: var(--foreground);
-  --workflow-edge-label-bg: var(--card);
-  --workflow-edge-label-stroke: var(--border);
+  /* Flow + dependency lines — Figma Architect node lines (dashed stone) */
+  --workflow-handle-bg: #ffffff;
+  --workflow-handle-border: var(--stone-200);
+  --workflow-handle-dot: var(--stone-400);
+  --workflow-edge: var(--stone-400);
+  --workflow-edge-dep: var(--stone-400);
+  /* Edge label pill — Figma 1633 badge */
+  --workflow-edge-label-fill: var(--stone-800);
+  --workflow-edge-label-bg: var(--stone-100);
+  --workflow-edge-label-stroke: var(--stone-200);
 
   /* 2. The correct way to remove the lighter dark mode background box */
   --xy-background-color: transparent;
@@ -172,6 +211,24 @@
   --xy-controls-button-color-hover: var(--foreground);
   --xy-controls-button-border-color: var(--border);
   --xy-controls-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.dark .workflow-canvas {
+  --workflow-handle-bg: var(--stone-950);
+  --workflow-handle-border: var(--stone-600);
+  --workflow-handle-dot: var(--stone-500);
+}
+
+/* Handles: RF defaults are tiny, low-contrast circles — force Figma-style pucks */
+.workflow-canvas .react-flow__handle {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  box-sizing: border-box !important;
+  border-radius: 5px !important;
+  background-color: var(--workflow-handle-bg) !important;
+  border: 1.5px solid var(--workflow-handle-border) !important;
 }
 
 /* ── React Flow workflow: strip library default node chrome ─── */
@@ -187,6 +244,8 @@
 
 .workflow-canvas .react-flow__node-input,
 .workflow-canvas .react-flow__node-output,
+.workflow-canvas .react-flow__node-process,
+.workflow-canvas .react-flow__node-decision,
 .workflow-canvas .react-flow__node-default {
   padding: 0;
   border: none;
@@ -198,6 +257,8 @@
 
 .workflow-canvas .react-flow__node-input.selectable:hover,
 .workflow-canvas .react-flow__node-output.selectable:hover,
+.workflow-canvas .react-flow__node-process.selectable:hover,
+.workflow-canvas .react-flow__node-decision.selectable:hover,
 .workflow-canvas .react-flow__node-default.selectable:hover,
 .workflow-canvas .react-flow__node-input.selectable.selected,
 .workflow-canvas .react-flow__node-input.selectable:focus,
@@ -205,6 +266,12 @@
 .workflow-canvas .react-flow__node-output.selectable.selected,
 .workflow-canvas .react-flow__node-output.selectable:focus,
 .workflow-canvas .react-flow__node-output.selectable:focus-visible,
+.workflow-canvas .react-flow__node-process.selectable.selected,
+.workflow-canvas .react-flow__node-process.selectable:focus,
+.workflow-canvas .react-flow__node-process.selectable:focus-visible,
+.workflow-canvas .react-flow__node-decision.selectable.selected,
+.workflow-canvas .react-flow__node-decision.selectable:focus,
+.workflow-canvas .react-flow__node-decision.selectable:focus-visible,
 .workflow-canvas .react-flow__node-default.selectable.selected,
 .workflow-canvas .react-flow__node-default.selectable:focus,
 .workflow-canvas .react-flow__node-default.selectable:focus-visible {
@@ -219,6 +286,7 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-size: var(--text-base);
   }
   html {
     @apply font-sans;
@@ -326,4 +394,27 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted-foreground);
+}
+
+/*
+ * Typography scale (rem) — mirror docs/tokens.json.
+ * Geist body steps: 24→20 … 16→14; 14 & 12 unchanged; 30→26, 36→32, 60→56.
+ * Figma text-5xl/normal (Instrument Serif): keep 48px → 3rem — do not shrink.
+ * Home hero (Instrument): 56px → 3.5rem.
+ * This @theme is last so utilities resolve to these values.
+ */
+@theme {
+  --text-2xs: 0.625rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.625rem;
+  --text-4xl: 2rem;
+  --text-5xl: 3rem;
+  --text-6xl: 3.5rem;
+  --text-hero: 3.5rem;
+  --text-prose: 0.8125rem;
 }

@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { toast } from 'sonner';
-import { DottedSurface } from '@/components/ui/dotted-surface';
+import { actionToast } from '@/components/ui/alert-banner';
+import { Calendar, Receipt } from 'lucide-react';
+
+import { Divider } from '@/components/ui/divider';
 import { AppSidebar } from '@/components/layout/AppSidebar';
-import { InputForm } from '@/components/InputForm';
+import { PromptInput } from '@/components/PromptInput';
+import { ExampleCard } from '@/components/ExampleCard';
 import { BlueprintLoadingSkeleton } from '@/components/BlueprintLoadingSkeleton';
 import { ResultTabs } from '@/components/ResultTabs';
 import { OutOfScopeCard } from '@/components/OutOfScopeCard';
@@ -20,10 +23,28 @@ type PendingGenerationState = {
   values: BlueprintFormValues;
 };
 
+const EXAMPLES = [
+  {
+    id: 'coach',
+    icon: Calendar,
+    title: 'Coach Booking',
+    description: 'A tool for coaches to manage their schedule and clients.',
+    prompt: 'I want to build a coach booking app where users can book sessions, pay via Stripe, and receive email confirmations via Resend. The coach should be able to manage their availability.'
+  },
+  {
+    id: 'invoice',
+    icon: Receipt,
+    title: 'Invoice Reminder',
+    description: 'Automated invoice tracking and payment reminders.',
+    prompt: 'Build an invoice reminder system that tracks pending invoices from LemonSqueezy, sends automated WhatsApp reminders to clients, and updates a Google Sheet with payment status.'
+  }
+];
+
 export default function HomePage() {
   const { blueprints, add, star, rename, remove } = useBlueprints();
   const [view, setView] = useState<ViewState>('home');
   const viewRef = useRef<ViewState>(view);
+
   useEffect(() => {
     viewRef.current = view;
   }, [view]);
@@ -40,7 +61,7 @@ export default function HomePage() {
 
   async function handleGenerate(values: BlueprintFormValues) {
     if (pendingGeneration) {
-      toast.message('A blueprint is still generating. Wait for it to finish before starting another.');
+      actionToast.message('A blueprint is still generating. Wait for it to finish before starting another.');
       return;
     }
 
@@ -72,7 +93,7 @@ export default function HomePage() {
             setGuardrailMessage(errMsg);
             setView('error');
           } else {
-            toast.error(errMsg);
+            actionToast.error(errMsg);
           }
           return;
         }
@@ -90,18 +111,20 @@ export default function HomePage() {
           setRejectionMessage(msg);
           setView('rejected');
         } else {
-          toast.error(msg);
+          actionToast.error(msg);
         }
         return;
       }
 
       setPendingGeneration(null);
       add(blueprint);
+      actionToast.success('Blueprint generated', {
+        description:
+          'The requested blueprint has been successfully created and saved.',
+      });
       if (viewRef.current === 'loading') {
         setCurrentBlueprint(blueprint);
         setView('result');
-      } else {
-        toast.success(`Blueprint ready: “${blueprint.title}”. Open it from the sidebar.`);
       }
     } catch (err) {
       console.error('Blueprint generation failed:', err);
@@ -110,7 +133,7 @@ export default function HomePage() {
         err instanceof Error
           ? err.message
           : 'Generation failed. Check your OpenAI API key and try again.';
-      toast.error(message);
+      actionToast.error(message);
       if (viewRef.current === 'loading') {
         setView('home');
       }
@@ -122,14 +145,15 @@ export default function HomePage() {
     setView('result');
   }
 
-  function handleSelectPendingGeneration() {
-    setView('loading');
-  }
-
   function handleNewBlueprint() {
     setView('home');
     setCurrentBlueprint(null);
     setGuardrailMessage('');
+    setFormValues({
+      inputText: '',
+      comfortLevel: 'visual',
+      primaryGoal: 'personal',
+    });
   }
 
   function handleEditRegenerate() {
@@ -144,60 +168,102 @@ export default function HomePage() {
     setCurrentBlueprint(null);
   }
 
+  function handleDeleteBlueprint(id: string) {
+    remove(id);
+    if (currentBlueprint?.id === id) {
+      handleNewBlueprint();
+    }
+  }
+
+  function applyExample(prompt: string) {
+    setFormValues(prev => ({ ...prev, inputText: prompt }));
+  }
+
   const generationBusy = !!pendingGeneration;
 
   return (
-    <div className="flex h-svh min-h-0 overflow-hidden">
-      {(view === 'home' || view === 'rejected' || view === 'error') && <DottedSurface />}
+    <main className="flex h-svh bg-stone-25 p-3 gap-3 overflow-hidden">
       <AppSidebar
         blueprints={blueprints}
-        pendingGeneration={
-          pendingGeneration
-            ? { id: pendingGeneration.clientId, preview: pendingGeneration.preview }
-            : null
-        }
-        selectedPending={view === 'loading' && !!pendingGeneration}
-        onSelectPending={handleSelectPendingGeneration}
+        pendingGeneration={pendingGeneration}
         currentBlueprintId={currentBlueprint?.id}
+        isHome={view === 'home'}
         onSelect={handleBlueprintSelect}
         onStar={star}
         onRename={rename}
-        onDelete={remove}
+        onDelete={handleDeleteBlueprint}
         onNewBlueprint={handleNewBlueprint}
       />
 
-      {/* Match collapsed sidebar rail width (3.05rem) so content clears the fixed rail */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent pl-[3.05rem]">
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        <div className="flex-1 flex flex-col overflow-y-auto">
           {view === 'home' && (
-            <InputForm
-              onSubmit={handleGenerate}
-              initialValues={formValues}
-              isLoading={generationBusy}
-            />
+            <div className="flex flex-col items-center justify-center min-h-full py-20 px-6 gap-8">
+              <div className="flex flex-col items-center text-center gap-4">
+                <h1 className="text-hero font-heading font-normal leading-[4rem] text-stone-800">
+                  What workflow should we <br></br>breakdown today?
+                </h1>
+              </div>
+
+              <PromptInput
+                onSubmit={handleGenerate}
+                initialValues={formValues}
+                isLoading={generationBusy}
+              />
+
+              <Divider text="Try an example" className="w-[640px] max-w-full" />
+
+              <div className="w-[640px] max-w-full flex gap-4">
+                {EXAMPLES.map((ex) => (
+                  <ExampleCard
+                    key={ex.id}
+                    icon={ex.icon}
+                    title={ex.title}
+                    description={ex.description}
+                    onClick={() => applyExample(ex.prompt)}
+                    disabled={generationBusy}
+                  />
+                ))}
+              </div>
+            </div>
           )}
-          {view === 'loading' && <BlueprintLoadingSkeleton />}
+
+          {view === 'loading' && (
+            <div className="p-8">
+              <BlueprintLoadingSkeleton />
+            </div>
+          )}
+
           {view === 'result' && currentBlueprint && (
             <div className="flex min-h-0 flex-1 flex-col">
               <ResultTabs
                 blueprint={currentBlueprint}
                 onEditRegenerate={handleEditRegenerate}
+                onStar={star}
+                onRename={rename}
+                onDelete={handleDeleteBlueprint}
               />
             </div>
           )}
+
           {view === 'rejected' && (
-            <OutOfScopeCard message={rejectionMessage} onTryAgain={handleNewBlueprint} />
+            <div className="flex items-center justify-center min-h-full p-8">
+              <OutOfScopeCard message={rejectionMessage} onTryAgain={handleNewBlueprint} />
+            </div>
           )}
+
           {view === 'error' && (
-            <OutOfScopeCard
-              title="Couldn’t generate blueprint"
-              message={guardrailMessage}
-              onTryAgain={handleNewBlueprint}
-              footerText={null}
-            />
+            <div className="flex items-center justify-center min-h-full p-8">
+              <OutOfScopeCard
+                title="Couldn&apos;t generate blueprint"
+                message={guardrailMessage}
+                onTryAgain={handleNewBlueprint}
+                footerText={null}
+              />
+            </div>
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

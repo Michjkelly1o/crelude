@@ -2,6 +2,8 @@
 
 SaaS **Tech Blueprint Architect** — Next.js app that generates architecture blueprints (stack, workflow diagram, financial forecast) via a split OpenAI pipeline.
 
+**Maintainers:** catalog, prompts, few-shot docs, schemas, and guardrails are documented in [`docs/MAINTAINER_GUIDE.md`](docs/MAINTAINER_GUIDE.md).
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

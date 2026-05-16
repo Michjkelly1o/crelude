@@ -6,7 +6,7 @@ import { prepareMarkdownForPdfExport } from '@/lib/blueprint-pdf-markdown';
 // 1. Define your exact styles from the jsPDF file
 const styles = StyleSheet.create({
   page: { padding: 40, fontFamily: 'Helvetica', color: '#181818' },
-  header: { fontSize: 20, fontWeight: 'bold', color: '#181818', marginBottom: 8 },
+  header: { fontSize: 18, fontWeight: 'bold', color: '#181818', marginBottom: 8 },
   metadata: { fontSize: 10, color: '#787878', marginBottom: 16 },
   divider: { borderBottomWidth: 1, borderBottomColor: '#dcdcdc', marginBottom: 16 },
   

@@ -1,8 +1,7 @@
 /**
  * Deterministic Architect's Note: compares Step A `canonical_stack` to the post-rules stack.
- * Returns null when multiset of tools is unchanged and no rule flags fired (100% match).
- * When `ruleEvents` are passed, "why" bullets use typed events (incl. alternatives), not string flags.
- * Optional one-paragraph AI polish is appended only when it passes lightweight guards.
+ * Always emits markdown for the Text Blueprint “Architect's note” card (structured sections +
+ * single-sentence rationale). Optional AI polish appends `### In short` when guards pass.
  */
 import { getToolById } from '@/lib/catalog/lookup';
 import type { ArchitectRuleEvent, ArchitectRuleEventType } from '@/lib/pipeline/rule-events';
@@ -82,6 +81,75 @@ function flagToReason(flag: string): StackDeltaReason {
   return { rule: 'Architect adjustment', detail: t };
 }
 
+/** Maps rule output to rationale matrix axes (deterministic copy — see docs/architect note update). */
+export function inferArchitectRationaleAxes(
+  ruleEvents: ArchitectRuleEvent[] | undefined,
+  flags: string[]
+): { redundancy: boolean; budget: boolean; missing: boolean } {
+  let redundancy = false;
+  let budget = false;
+  let missing = false;
+  if (ruleEvents && ruleEvents.length > 0) {
+    for (const e of ruleEvents) {
+      if (e.type === 'deduplicated' || e.type === 'unsupported_omitted') redundancy = true;
+      if (e.type === 'cost_swap') budget = true;
+      if (e.type === 'infra_added' || e.type === 'compat_fix') missing = true;
+    }
+  }
+  for (const f of flags) {
+    if (/^DEDUPLICATED:/i.test(f)) redundancy = true;
+    if (/^COST_OPTIMIZED:/i.test(f)) budget = true;
+    if (/^MISSING_INFRASTRUCTURE:/i.test(f) || /^COMPATIBILITY_FIX:/i.test(f)) missing = true;
+  }
+  return { redundancy, budget, missing };
+}
+
+/**
+ * Single-sentence strategic rationale (no LLM). Prioritizes conflict combinations, then
+ * perfect-match / blank-canvas states from the product spec.
+ */
+export function generateArchitectRationale(flags: {
+  hasRequestedTools: boolean;
+  hasChanges: boolean;
+  redundancy: boolean;
+  budget: boolean;
+  missing: boolean;
+}): string {
+  const { hasRequestedTools, hasChanges, redundancy, budget, missing } = flags;
+
+  if (hasRequestedTools && hasChanges) {
+    if (redundancy && budget && missing) {
+      return 'The system architecture was heavily refactored to eliminate overlapping frameworks, reduce unnecessary operating costs, and ensure native ecosystem compatibility.';
+    }
+    if (redundancy && budget) {
+      return 'Redundant services were consolidated and high-cost layers were replaced to optimize operational budget and establish a single source of truth.';
+    }
+    if (redundancy && missing) {
+      return 'Overlapping capabilities were standardized to a single provider, and missing core infrastructure was injected to support the full application lifecycle.';
+    }
+    if (redundancy) {
+      return 'Redundant technical layers were consolidated to establish a single source of truth and prevent system fragmentation.';
+    }
+    if (budget) {
+      return 'High-cost enterprise tools were replaced with unified platforms to aggressively align with budget constraints.';
+    }
+    if (missing) {
+      return 'Foundational architecture layers were injected to support the requested integrations and ensure stable deployment.';
+    }
+    return 'System architecture was provisioned and optimized for deployment stability.';
+  }
+
+  if (hasRequestedTools && !hasChanges) {
+    return 'The requested stack was validated for maximum compatibility, security, and deployment stability without requiring architectural modifications.';
+  }
+
+  if (!hasRequestedTools) {
+    return 'A highly optimized, production-ready stack was provisioned to fulfill the core project requirements while maintaining strict ecosystem compatibility.';
+  }
+
+  return 'System architecture was provisioned and optimized for deployment stability.';
+}
+
 export function buildStackDeltaLedger(
   originalStack: CanonicalStackEntry[],
   finalStack: CanonicalStackEntry[],
@@ -138,9 +206,9 @@ export function buildStackDeltaLedger(
 }
 
 /**
- * Markdown note for UI. Null when stack multiset unchanged and nothing to explain
- * (no flags, events, or dropped tools).
- * Sections are omitted when empty so the note only surfaces relevant deltas.
+ * Markdown note for the Architect's note UI (always non-empty).
+ * @param hasUserSpecifiedTools - from Step A `requested_tools_raw.length > 0`. When omitted,
+ *   inferred as `Boolean(requestedDisplayLabels?.length)`.
  */
 export function composeDeterministicArchitectNote(
   originalStack: CanonicalStackEntry[],
@@ -148,16 +216,21 @@ export function composeDeterministicArchitectNote(
   flags: string[],
   droppedUserTools: string[] = [],
   ruleEvents?: ArchitectRuleEvent[],
-  requestedDisplayLabels?: string[]
-): string | null {
-  if (
-    sortedKeySignature(originalStack) === sortedKeySignature(finalStack) &&
+  requestedDisplayLabels?: string[],
+  hasUserSpecifiedTools?: boolean
+): string {
+  const inferredUserTools =
+    hasUserSpecifiedTools ??
+    Boolean(requestedDisplayLabels && requestedDisplayLabels.length > 0);
+
+  const multisetUnchanged =
+    sortedKeySignature(originalStack) === sortedKeySignature(finalStack);
+  const noSignals =
     flags.length === 0 &&
     droppedUserTools.length === 0 &&
-    (ruleEvents?.length ?? 0) === 0
-  ) {
-    return null;
-  }
+    (ruleEvents?.length ?? 0) === 0;
+  const hasChanges = !(multisetUnchanged && noSignals);
+
   const ledger = buildStackDeltaLedger(
     originalStack,
     finalStack,
@@ -166,41 +239,51 @@ export function composeDeterministicArchitectNote(
     ruleEvents,
     requestedDisplayLabels
   );
+
+  const axes = inferArchitectRationaleAxes(ruleEvents, flags);
+  const rationale = generateArchitectRationale({
+    hasRequestedTools: inferredUserTools,
+    hasChanges,
+    redundancy: axes.redundancy,
+    budget: axes.budget,
+    missing: axes.missing,
+  });
+
   const lines: string[] = [];
 
-  if (ledger.requestedLabels.length > 0) {
-    lines.push('## What you asked for');
+  if (inferredUserTools && ledger.requestedLabels.length > 0) {
+    lines.push('## Requested stack');
     lines.push('');
-    lines.push(`- **Requested:** ${ledger.requestedLabels.join(', ')}`);
+    lines.push(ledger.requestedLabels.join(', '));
     lines.push('');
   }
 
-  lines.push('## What we recommend');
-  lines.push('');
-  const recLines: string[] = [];
-  if (ledger.keptLabels.length > 0) {
-    recLines.push(`**Unchanged:** ${ledger.keptLabels.join(', ')}`);
-  }
-  if (ledger.addedLabels.length > 0) {
-    recLines.push(`**Added:** ${ledger.addedLabels.join(', ')}`);
-  }
-  if (ledger.removedLabels.length > 0) {
-    recLines.push(`**Removed:** ${ledger.removedLabels.join(', ')}`);
-  }
-  if (recLines.length > 0) {
-    for (const rl of recLines) lines.push(`- ${rl}`);
-  } else {
-    lines.push(`- **Recommended stack:** ${ledger.recommendedLabels.join(', ')}`);
-  }
-  lines.push('');
-
-  if (ledger.reasons.length > 0) {
-    lines.push('## Why we made these changes');
+  if (
+    inferredUserTools &&
+    hasChanges &&
+    (ledger.addedLabels.length > 0 || ledger.removedLabels.length > 0)
+  ) {
+    lines.push('## System adjustments');
     lines.push('');
-    for (const r of ledger.reasons) {
-      lines.push(`- **${r.rule}:** ${r.detail}`);
+    if (ledger.addedLabels.length > 0) {
+      lines.push(`- **Added:** ${ledger.addedLabels.join(', ')}`);
     }
+    if (ledger.removedLabels.length > 0) {
+      lines.push(`- **Removed:** ${ledger.removedLabels.join(', ')}`);
+    }
+    lines.push('');
   }
+
+  if (!inferredUserTools) {
+    lines.push('## Recommended tools');
+    lines.push('');
+    lines.push(ledger.recommendedLabels.join(', '));
+    lines.push('');
+  }
+
+  lines.push('## Architectural rationale');
+  lines.push('');
+  lines.push(rationale);
 
   return lines.join('\n').trim();
 }

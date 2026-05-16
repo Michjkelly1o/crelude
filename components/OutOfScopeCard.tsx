@@ -1,15 +1,11 @@
 'use client';
 
-import { AlertCircle } from 'lucide-react';
+// Figma: bouncer-card node 1716-3396
+
+import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { FeaturedIcon } from '@/components/ui/featured-icon';
+import { cn } from '@/lib/utils';
 
 interface OutOfScopeCardProps {
   message: string;
@@ -32,32 +28,55 @@ export function OutOfScopeCard({
       : footerText;
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-full px-6 py-12 fade-in">
-      <Card className="w-full max-w-lg text-center border-border overflow-hidden">
-        <CardHeader className="flex flex-col items-center gap-2 pt-8 pb-4">
-          <div className="w-14 h-14 rounded-2xl bg-orange-50 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/20 flex items-center justify-center mb-2">
-            <AlertCircle className="w-7 h-7 text-orange-500 dark:text-orange-400" />
+    <div className="flex flex-col items-center justify-center min-h-full px-6 py-12 fade-in w-full">
+      <div
+        className={cn(
+          'w-full max-w-lg flex flex-col items-stretch',
+          'bg-stone-100 rounded-[24px] p-[6px]'
+        )}
+      >
+        <div
+          className={cn(
+            'flex flex-col items-center text-center w-full',
+            'bg-white border border-stone-200 rounded-[20px]',
+            'shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]',
+            'p-8 gap-10'
+          )}
+        >
+          <FeaturedIcon icon={Info} type="lg" />
+
+          <div className="flex flex-col gap-4 items-stretch w-full tracking-normal">
+            <h2
+              className={cn(
+                'font-heading text-5xl leading-none font-normal not-italic',
+                'text-stone-800 w-full'
+              )}
+            >
+              {title}
+            </h2>
+            <p className="font-medium text-sm leading-5 text-gray-500 text-balance w-full">
+              {message}
+            </p>
           </div>
-          <CardTitle className="text-4xl">
-            {title}
-          </CardTitle>
-          <CardDescription className="text-sm leading-relaxed text-balance px-4">
-            {message}
-          </CardDescription>
-        </CardHeader>
 
-        <CardContent className="flex flex-col items-center pb-8">
-          <Button onClick={onTryAgain} className="gap-2 cursor-pointer h-10 w-full max-w-xs shadow-sm">
-            Try a Different Idea
-          </Button>
-        </CardContent>
+          <div className="flex flex-col items-center gap-3 w-full">
+            <Button
+              hierarchy="Primary"
+              size="md"
+              onClick={onTryAgain}
+              className="cursor-pointer w-full max-w-[320px]"
+            >
+              Try a Different Idea
+            </Button>
 
-        {footer ? (
-          <CardFooter className="bg-muted/40 border-t border-border px-6 py-4 flex justify-center">
-            <p className="text-xs text-muted-foreground text-balance">{footer}</p>
-          </CardFooter>
-        ) : null}
-      </Card>
+            {footer ? (
+              <p className="font-medium text-xs leading-relaxed text-gray-500 text-balance w-full max-w-[320px]">
+                {footer}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

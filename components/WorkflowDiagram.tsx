@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
 import {
   ReactFlow,
@@ -9,6 +9,7 @@ import {
   MarkerType,
   useEdgesState,
   useNodesState,
+  useNodesInitialized,
   useReactFlow,
   type Node,
   type Edge,
@@ -16,19 +17,27 @@ import {
   BackgroundVariant,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import dagre from 'dagre';
+
 import type { WorkflowGraph, WorkflowEdge, WorkflowNode } from '@/lib/types';
 import {
   type WorkflowDependencySlotId,
-  dependencySlotSortIndex,
-  dependencySlotToHandleId,
   normalizeDependencySlot,
   sortDependencySlots,
 } from '@/lib/workflow-contract';
 import { WorkflowBaseNode } from '@/components/workflow/WorkflowBaseNode';
-import { WorkflowToolNode } from '@/components/workflow/WorkflowToolNode';
 import { WorkflowDecisionNode } from '@/components/workflow/WorkflowDecisionNode';
 import { repairWorkflowGraph } from '@/lib/workflow-repair';
+import { resolveFlowEdgeHandles } from '@/lib/workflow-flow-handle-routing';
+import { buildElkGraph, type ElkPosition } from '@/lib/elk/elk-graph-builder';
+import {
+  PRIMARY_W,
+  PRIMARY_H_NO_DEP,
+  PRIMARY_H_WITH_DEP,
+  DECISION_W,
+  DECISION_H,
+} from '@/lib/elk/elk-port-utils';
+
+// ── Node type registry ─────────────────────────────────────────────────────────────────────
 
 const nodeTypes: NodeTypes = {
   input: WorkflowBaseNode,
@@ -36,15 +45,17 @@ const nodeTypes: NodeTypes = {
   output: WorkflowBaseNode,
   decision: WorkflowDecisionNode,
   default: WorkflowBaseNode,
-  tool: WorkflowToolNode,
 };
 
-/** Legacy graphs used `default` for process steps — map to `process` for React Flow. */
+// ── Utility helpers ────────────────────────────────────────────────────────────────────────
+
 function normalizeNodeType(
   t: string | undefined
 ): 'input' | 'process' | 'output' | 'decision' | 'default' {
-  if (t === 'default' || t === undefined || t === '') return 'default';
-  if (t === 'input' || t === 'process' || t === 'output' || t === 'decision') return t;
+  if (t === 'decision') return 'decision';
+  if (t === 'input') return 'input';
+  if (t === 'output') return 'output';
+  if (t === 'process') return 'process';
   return 'default';
 }
 
@@ -56,13 +67,7 @@ function normalizeEdgeKind(e: WorkflowEdge): 'flow' | 'dependency' {
   return e.kind === 'dependency' ? 'dependency' : 'flow';
 }
 
-/**
- * Fix LLM / legacy graphs so edges match what React Flow can render:
- * - Tool nodes only expose `dep-source` (top); primary nodes use `flow-*` for the main chain.
- * - Any edge between exactly one tool and one primary MUST be `kind: "dependency"` (tool → primary),
- *   never `flow`, or dashed lines will not attach to handles.
- * - Primary↔primary edges must not use `dependency` (coerce to `flow`).
- */
+/** Ensure edges between tool and primary nodes are correctly typed. */
 function normalizeWorkflowEdge(e: WorkflowEdge, byId: Map<string, WorkflowNode>): WorkflowEdge {
   const a = byId.get(e.source);
   const b = byId.get(e.target);
@@ -71,20 +76,13 @@ function normalizeWorkflowEdge(e: WorkflowEdge, byId: Map<string, WorkflowNode>)
   const aTool = isToolNode(a);
   const bTool = isToolNode(b);
 
-  if (aTool && bTool) {
-    return e;
-  }
-
   if (!aTool && !bTool) {
-    if (normalizeEdgeKind(e) === 'dependency') {
-      return { ...e, kind: 'flow', dependency_slot: null };
-    }
-    return e;
+    return normalizeEdgeKind(e) === 'dependency' ? { ...e, kind: 'flow', dependency_slot: null } : e;
   }
+  if (aTool && bTool) return e;
 
   const source = aTool ? e.source : e.target;
   const target = aTool ? e.target : e.source;
-
   return {
     ...e,
     source,
@@ -96,50 +94,7 @@ function normalizeWorkflowEdge(e: WorkflowEdge, byId: Map<string, WorkflowNode>)
   };
 }
 
-/** Primary node width (dagre). */
-const PRIMARY_W = 300;
-/** Primary without incoming tool dependencies (no bottom handle strip). */
-const PRIMARY_H_NO_DEP = 150;
-/** Primary with at least one dependency edge (compact handle strip). */
-const PRIMARY_H_WITH_DEP = 182;
-/** Decision diamond — square bounding box matching DIAMOND_SIZE in WorkflowDecisionNode. */
-const DECISION_W = 130;
-const DECISION_H = 130;
-const TOOL_W = 140;
-const TOOL_GAP_X = 14;
-const TOOL_GAP_BELOW = 28;
-
-function applyDagreLayout(nodes: Node[], edges: Edge[], heightById: Map<string, number>, widthById: Map<string, number>) {
-  const g = new dagre.graphlib.Graph();
-  g.setGraph({
-    rankdir: 'LR',
-    ranksep: 110,
-    nodesep: 72,
-    marginx: 56,
-    marginy: 56,
-    edgesep: 40,
-  });
-  g.setDefaultEdgeLabel(() => ({}));
-
-  nodes.forEach((n) => {
-    const h = heightById.get(n.id) ?? PRIMARY_H_NO_DEP;
-    const w = widthById.get(n.id) ?? PRIMARY_W;
-    g.setNode(n.id, { width: w, height: h });
-  });
-  edges.forEach((e) => g.setEdge(e.source, e.target));
-
-  dagre.layout(g);
-
-  return nodes.map((n) => {
-    const pos = g.node(n.id);
-    const h = heightById.get(n.id) ?? PRIMARY_H_NO_DEP;
-    const w = widthById.get(n.id) ?? PRIMARY_W;
-    return {
-      ...n,
-      position: { x: pos.x - w / 2, y: pos.y - h / 2 },
-    };
-  });
-}
+// ── Arrow marker styles ────────────────────────────────────────────────────────────────────
 
 const markerEnd = {
   type: MarkerType.ArrowClosed,
@@ -148,33 +103,27 @@ const markerEnd = {
   color: 'var(--workflow-edge)',
 } as const;
 
-const markerEndDep = {
-  type: MarkerType.ArrowClosed,
-  width: 14,
-  height: 14,
-  color: 'var(--workflow-edge-dep)',
-} as const;
+// ── Graph element builder (no positions — all at 0,0) ─────────────────────────────────────
 
-function buildLayoutedGraph(graph: WorkflowGraph): { nodes: Node[]; edges: Edge[] } {
-  if (!graph?.nodes?.length) return { nodes: [], edges: [] };
+interface GraphElements {
+  rfNodes: Node[];
+  rfEdges: Edge[];
+  heightByPrimary: Map<string, number>;
+  widthByPrimary: Map<string, number>;
+}
 
+function buildGraphElements(graph: WorkflowGraph): GraphElements {
   const graphFixed = repairWorkflowGraph(graph);
-
   const byId = new Map(graphFixed.nodes.map((n) => [n.id, n]));
-  const normalizedDeps = graphFixed.edges.map((e) => normalizeWorkflowEdge(e, byId));
+  const normalizedEdges = graphFixed.edges.map((e) => normalizeWorkflowEdge(e, byId));
 
-  const primaryWorkflowNodes = graphFixed.nodes.filter((n) => !isToolNode(n));
-  const toolWorkflowNodes = graphFixed.nodes.filter((n) => isToolNode(n));
-  const primaryIds = new Set(primaryWorkflowNodes.map((n) => n.id));
+  const primaryNodes = graphFixed.nodes.filter((n) => !isToolNode(n));
+  const primaryIds = new Set(primaryNodes.map((n) => n.id));
 
-  const flowEdgesRaw = normalizedDeps.filter((e) => normalizeEdgeKind(e) === 'flow');
-  const flowEdgesForLayout = flowEdgesRaw.filter(
-    (e) => primaryIds.has(e.source) && primaryIds.has(e.target)
-  );
+  const depEdges = normalizedEdges.filter((e) => normalizeEdgeKind(e) === 'dependency');
 
-  const depEdges = normalizedDeps.filter((e) => normalizeEdgeKind(e) === 'dependency');
+  // Build slot lookup: primaryId → sorted dep slots
   const incomingSlotsByPrimary = new Map<string, WorkflowDependencySlotId[]>();
-
   for (const e of depEdges) {
     const tool = byId.get(e.source);
     const primary = byId.get(e.target);
@@ -188,45 +137,25 @@ function buildLayoutedGraph(graph: WorkflowGraph): { nodes: Node[]; edges: Edge[
     incomingSlotsByPrimary.set(id, sortDependencySlots(slots));
   });
 
+  // Build estimated size maps (used as fallback in ELK if measurement fails)
   const heightByPrimary = new Map<string, number>();
   const widthByPrimary = new Map<string, number>();
-  primaryWorkflowNodes.forEach((n) => {
-    const isDecision = normalizeNodeType(n.type) === 'decision';
-    if (isDecision) {
+  primaryNodes.forEach((n) => {
+    if (normalizeNodeType(n.type) === 'decision') {
       heightByPrimary.set(n.id, DECISION_H);
       widthByPrimary.set(n.id, DECISION_W);
     } else {
       const slots = incomingSlotsByPrimary.get(n.id);
-      heightByPrimary.set(
-        n.id,
-        slots?.length ? PRIMARY_H_WITH_DEP : PRIMARY_H_NO_DEP
-      );
+      heightByPrimary.set(n.id, slots?.length ? PRIMARY_H_WITH_DEP : PRIMARY_H_NO_DEP);
       widthByPrimary.set(n.id, PRIMARY_W);
     }
   });
 
-  const rfPrimaryBase: Node[] = primaryWorkflowNodes.map((n) => ({
-    id: n.id,
-    position: n.position ?? { x: 0, y: 0 },
-    data: {
-      label: n.data.label,
-      subtext: n.data.subtext ?? '',
-      dependencySlots: incomingSlotsByPrimary.get(n.id) ?? [],
-    },
-    type: normalizeNodeType(n.type),
-  }));
-
-  const layoutEdges: Edge[] = flowEdgesForLayout.map((e) => ({
-    id: e.id,
-    source: e.source,
-    target: e.target,
-  }));
-
-  const layoutedPrimaries = applyDagreLayout(rfPrimaryBase, layoutEdges, heightByPrimary, widthByPrimary);
-  const posById = new Map(layoutedPrimaries.map((n) => [n.id, n.position]));
-
-  const toolsByPrimary = new Map<string, { node: WorkflowNode; slot: WorkflowDependencySlotId }[]>();
-
+  // Build tools-by-primary for inline dependency logos on primary cards
+  const toolsByPrimary = new Map<
+    string,
+    { node: WorkflowNode; slot: WorkflowDependencySlotId }[]
+  >();
   for (const e of depEdges) {
     const tool = byId.get(e.source);
     const primary = byId.get(e.target);
@@ -237,128 +166,262 @@ function buildLayoutedGraph(graph: WorkflowGraph): { nodes: Node[]; edges: Edge[
     toolsByPrimary.set(e.target, list);
   }
 
-  const placedToolIds = new Set<string>();
-  toolsByPrimary.forEach((entries, primaryId) => {
-    const p = posById.get(primaryId);
-    if (!p) return;
-    const sorted = [...entries].sort(
-      (a, b) => dependencySlotSortIndex(a.slot) - dependencySlotSortIndex(b.slot)
-    );
-    const tools = sorted.map((x) => x.node);
-    const w = widthByPrimary.get(primaryId) ?? PRIMARY_W;
-    const centerX = p.x + w / 2;
-    const ph = heightByPrimary.get(primaryId) ?? PRIMARY_H_NO_DEP;
-    const rowY = p.y + ph + TOOL_GAP_BELOW;
-    const n = tools.length;
-    const totalW = n * TOOL_W + (n - 1) * TOOL_GAP_X;
-    const startX = centerX - totalW / 2;
-    tools.forEach((t, i) => {
-      posById.set(t.id, { x: startX + i * (TOOL_W + TOOL_GAP_X), y: rowY });
-      placedToolIds.add(t.id);
-    });
-  });
+  // Build React Flow nodes — primaries only; tools show as logos inside cards
+  const rfNodes: Node[] = primaryNodes.map((n) => {
+    const depList = toolsByPrimary.get(n.id) ?? [];
+    const dependencyTools = depList.map(({ node: tn, slot }) => ({
+      slot,
+      label: tn.data.label,
+      subtext: tn.data.subtext ?? '',
+    }));
 
-  let orphanX = 48;
-  const orphanY = 420;
-  for (const t of toolWorkflowNodes) {
-    if (placedToolIds.has(t.id)) continue;
-    posById.set(t.id, { x: orphanX, y: orphanY });
-    orphanX += TOOL_W + TOOL_GAP_X;
-  }
-
-  const rfNodes: Node[] = graphFixed.nodes.map((n) => {
-    const pos = posById.get(n.id) ?? { x: 0, y: 0 };
-    if (isToolNode(n)) {
-      return {
-        id: n.id,
-        position: pos,
-        data: { label: n.data.label, subtext: n.data.subtext ?? '' },
-        type: 'tool',
-      };
-    }
     return {
       id: n.id,
-      position: pos,
+      position: { x: 0, y: 0 },
       data: {
         label: n.data.label,
         subtext: n.data.subtext ?? '',
         dependencySlots: incomingSlotsByPrimary.get(n.id) ?? [],
+        dependencyTools,
       },
       type: normalizeNodeType(n.type),
     };
   });
 
-  const rfEdges: Edge[] = normalizedDeps.map((e) => {
-    const kind = normalizeEdgeKind(e);
-    if (kind === 'dependency') {
-      const slot = normalizeDependencySlot(e.dependency_slot ?? undefined);
+  // Flow edges only — dependency relationships are inlined in node data
+  const rfEdges: Edge[] = normalizedEdges
+    .filter((e) => normalizeEdgeKind(e) === 'flow')
+    .map((e) => {
+      const isAlt =
+        e.label != null && /^(no|free|fail|paywall|reject|denied|else)/i.test(e.label.trim());
+
       return {
         id: e.id,
         source: e.source,
         target: e.target,
-        sourceHandle: 'dep-source',
-        targetHandle: dependencySlotToHandleId(slot),
-        animated: false,
-        label: undefined,
-        type: 'default',
-        markerEnd: markerEndDep,
+        sourceHandle: isAlt ? 'flow-out-s' : 'flow-out-e',
+        targetHandle: 'flow-in-w',
+        animated: e.animated ?? false,
+        label: e.label ?? undefined,
+        type: 'smoothstep',
+        markerEnd,
         style: {
-          stroke: 'var(--workflow-edge-dep)',
-          strokeWidth: 1.75,
-          strokeDasharray: '6 4',
+          stroke: 'var(--workflow-edge)',
+          strokeWidth: 1.5,
+          strokeDasharray: '6 6',
         },
-        zIndex: 0,
+        zIndex: 1,
       };
-    }
-    return {
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      sourceHandle: 'flow-source',
-      targetHandle: 'flow-target',
-      animated: e.animated ?? false,
-      label: e.label ?? undefined,
-      type: 'default',
-      markerEnd,
-      style: { stroke: 'var(--workflow-edge)', strokeWidth: 2 },
-      zIndex: 1,
-    };
-  });
+    });
 
-  return { nodes: rfNodes, edges: rfEdges };
+  const validEdges = rfEdges.filter(
+    (e) => primaryIds.has(e.source) && primaryIds.has(e.target)
+  );
+
+  return {
+    rfNodes,
+    rfEdges: validEdges,
+    heightByPrimary,
+    widthByPrimary,
+  };
 }
 
-function AutoFitView({ graph }: { graph: WorkflowGraph }) {
-  const { fitView } = useReactFlow();
+// ── ELK layout trigger (inner component — runs inside ReactFlow context) ───────────────────
+
+interface ElkLayoutRunnerProps {
+  graph: WorkflowGraph;
+  graphKey: string;
+  heightByPrimary: Map<string, number>;
+  widthByPrimary: Map<string, number>;
+  onDone: (positions: ElkPosition[]) => void;
+}
+
+function ElkLayoutRunner({
+  graph,
+  graphKey,
+  heightByPrimary,
+  widthByPrimary,
+  onDone,
+}: ElkLayoutRunnerProps) {
+  const { getNodes } = useReactFlow();
+  const initialized = useNodesInitialized();
+  const lastKey = useRef('');
 
   useEffect(() => {
-    if (!graph?.nodes?.length) return;
-    const id = requestAnimationFrame(() => {
-      fitView({ padding: 0.2, duration: 200 });
-    });
-    return () => cancelAnimationFrame(id);
-  }, [graph, fitView]);
+    if (!initialized) return;
+    if (lastKey.current === graphKey) return;
+    lastKey.current = graphKey;
+
+    // Read real DOM measurements from React Flow
+    const rfNodes = getNodes();
+    const measuredSizes = new Map(
+      rfNodes
+        .filter((n) => n.measured?.width && n.measured?.height)
+        .map((n) => [n.id, { width: n.measured!.width!, height: n.measured!.height! }])
+    );
+
+    const elkGraph = buildElkGraph(graph, measuredSizes);
+
+    let cancelled = false;
+
+    // Dynamic import — safe for SSR, loads ELK only on client
+    import('elkjs/lib/elk.bundled.js')
+      .then(({ default: ELK }) => {
+        if (cancelled) return null;
+        const elk = new ELK();
+        return elk.layout(elkGraph);
+      })
+      .then((layouted) => {
+        if (cancelled || !layouted) return;
+
+        // Extract primary node positions from ELK result
+        const posById = new Map<string, { x: number; y: number }>();
+        for (const c of layouted.children ?? []) {
+          posById.set(c.id, { x: c.x ?? 0, y: c.y ?? 0 });
+        }
+
+        const allPositions: ElkPosition[] = [];
+        posById.forEach(({ x, y }, id) => {
+          const rfNode = rfNodes.find((n) => n.id === id);
+          const fw = widthByPrimary.get(id) ?? PRIMARY_W;
+          const fh = heightByPrimary.get(id) ?? PRIMARY_H_NO_DEP;
+          allPositions.push({
+            id,
+            x,
+            y,
+            width: rfNode?.measured?.width ?? measuredSizes.get(id)?.width ?? fw,
+            height: rfNode?.measured?.height ?? measuredSizes.get(id)?.height ?? fh,
+          });
+        });
+
+        onDone(allPositions);
+      })
+      .catch((err) => {
+        console.error('[ELK] layout failed, falling back to sequential positions:', err);
+        if (!cancelled) onDone([]); // empty → parent keeps nodes at 0,0 and still shows them
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialized, graphKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 }
+
+// ── Auto fit view ─────────────────────────────────────────────────────────────────────────
+
+function AutoFitView({ isReady }: { isReady: boolean }) {
+  const { fitView } = useReactFlow();
+  const firedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isReady || firedRef.current) return;
+    firedRef.current = true;
+    requestAnimationFrame(() => fitView({ padding: 0.2, duration: 350 }));
+  }, [isReady, fitView]);
+
+  // Reset when layout cycles again
+  useEffect(() => {
+    if (!isReady) firedRef.current = false;
+  }, [isReady]);
+
+  return null;
+}
+
+// ── Main component ─────────────────────────────────────────────────────────────────────────
 
 interface WorkflowDiagramProps {
   graph: WorkflowGraph;
   containerId?: string;
 }
 
-export function WorkflowDiagram({ graph, containerId = 'workflow-diagram-container' }: WorkflowDiagramProps) {
-  const layout = useMemo(() => buildLayoutedGraph(graph), [graph]);
+export function WorkflowDiagram({
+  graph,
+  containerId = 'workflow-diagram-container',
+}: WorkflowDiagramProps) {
   const { resolvedTheme } = useTheme();
-  const [nodes, setNodes, onNodesChange] = useNodesState(layout.nodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(layout.edges);
 
+  // Derive stable graph elements (positions all at 0,0)
+  const { rfNodes, rfEdges, heightByPrimary, widthByPrimary } = useMemo(
+    () => buildGraphElements(graph),
+    [graph]
+  );
+
+  // Stable key — changes only when the set of node IDs changes (new blueprint)
+  const graphKey = useMemo(
+    () => graph.nodes.map((n) => n.id).join(','),
+    [graph.nodes]
+  );
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(rfNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(rfEdges);
+
+  // opacity: 0 while ELK computes; 1 after positions are ready
+  const [isLayoutReady, setIsLayoutReady] = useState(false);
+
+  // When graph changes → reset to invisible, initial positions
   useEffect(() => {
-    setNodes(layout.nodes);
-    setEdges(layout.edges);
-  }, [layout, setNodes, setEdges]);
+    setNodes(rfNodes);
+    setEdges(rfEdges);
+    setIsLayoutReady(false);
+  }, [rfNodes, rfEdges, setNodes, setEdges]);
 
-  if (!layout.nodes.length) {
+  const handleLayoutDone = useCallback(
+    (positions: ElkPosition[]) => {
+      if (positions.length > 0) {
+        setNodes((prev) =>
+          prev.map((n) => {
+            const p = positions.find((pos) => pos.id === n.id);
+            return p ? { ...n, position: { x: p.x, y: p.y } } : n;
+          })
+        );
+
+        const posById = new Map(positions.map((p) => [p.id, p]));
+
+        setEdges((prev) =>
+          prev.map((edge) => {
+            const wfEdge = graph.edges.find((x) => x.id === edge.id);
+            // Legacy/API graphs often omit `kind` — treat as flow (was blocking handle resolution).
+            if (!wfEdge || (wfEdge.kind ?? 'flow') !== 'flow') return edge;
+
+            const srcP = posById.get(edge.source);
+            const tgtP = posById.get(edge.target);
+            if (!srcP || !tgtP) return edge;
+
+            const srcN = graph.nodes.find((n) => n.id === edge.source);
+            const tgtN = graph.nodes.find((n) => n.id === edge.target);
+            if (!srcN || !tgtN || isToolNode(srcN) || isToolNode(tgtN)) return edge;
+
+            const { sourceHandle, targetHandle } = resolveFlowEdgeHandles({
+              sourceRect: {
+                x: srcP.x,
+                y: srcP.y,
+                width: srcP.width,
+                height: srcP.height,
+              },
+              targetRect: {
+                x: tgtP.x,
+                y: tgtP.y,
+                width: tgtP.width,
+                height: tgtP.height,
+              },
+              sourceNodeType: srcN.type,
+              targetNodeType: tgtN.type,
+              edgeLabel: wfEdge.label,
+            });
+
+            return { ...edge, sourceHandle, targetHandle };
+          })
+        );
+      }
+      // Fade in even if positions were empty (fallback)
+      setIsLayoutReady(true);
+    },
+    [graph.edges, graph.nodes, setEdges, setNodes]
+  );
+
+  if (!rfNodes.length) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         No workflow data available.
@@ -371,16 +434,16 @@ export function WorkflowDiagram({ graph, containerId = 'workflow-diagram-contain
     zIndex: 1,
     labelStyle: {
       fill: 'var(--workflow-edge-label-fill)',
-      fontWeight: 600,
-      fontSize: 11,
+      fontWeight: 500,
+      fontSize: '0.75rem',
     },
     labelBgStyle: {
       fill: 'var(--workflow-edge-label-bg)',
       stroke: 'var(--workflow-edge-label-stroke)',
       strokeWidth: 1,
     },
-    labelBgPadding: [8, 4] as [number, number],
-    labelBgBorderRadius: 4,
+    labelBgPadding: [6, 2] as [number, number],
+    labelBgBorderRadius: 16,
   };
 
   return (
@@ -391,39 +454,79 @@ export function WorkflowDiagram({ graph, containerId = 'workflow-diagram-contain
         data-workflow-canvas
         style={{ minHeight: 420 }}
       >
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          nodeTypes={nodeTypes}
-          defaultEdgeOptions={defaultEdgeOptions}
-          fitView
-          fitViewOptions={{ padding: 0.2 }}
-          minZoom={0.15}
-          maxZoom={1.75}
-          colorMode={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          nodesDraggable
-          nodesConnectable={false}
-          elementsSelectable
-          nodesFocusable
-          edgesFocusable={false}
-          zoomOnDoubleClick={false}
-          panOnScroll
-          selectNodesOnDrag={false}
-          elevateNodesOnSelect
+        {/* Opacity toggle: mount invisible, fade in after ELK resolves */}
+        <div
+          style={{
+            height: '100%',
+            opacity: isLayoutReady ? 1 : 0,
+            transition: isLayoutReady ? 'opacity 0.35s ease' : 'none',
+            pointerEvents: isLayoutReady ? 'auto' : 'none',
+          }}
         >
-          <AutoFitView graph={graph} />
-          <Background variant={BackgroundVariant.Dots} gap={16} size={2} color="var(--dotbackground)" />
-          <Controls showInteractive={false} />
-        </ReactFlow>
-      </div>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            nodeTypes={nodeTypes}
+            defaultEdgeOptions={defaultEdgeOptions}
+            fitView={false} // AutoFitView handles this after ELK
+            minZoom={0.15}
+            maxZoom={1.75}
+            colorMode={resolvedTheme === 'dark' ? 'dark' : 'light'}
+            nodesDraggable
+            nodesConnectable={false}
+            elementsSelectable
+            nodesFocusable
+            edgesFocusable={false}
+            zoomOnDoubleClick={false}
+            panOnScroll
+            selectNodesOnDrag={false}
+            elevateNodesOnSelect
+          >
+            {/* ELK layout runner — inside ReactFlow context for useNodesInitialized */}
+            <ElkLayoutRunner
+              graph={graph}
+              graphKey={graphKey}
+              heightByPrimary={heightByPrimary}
+              widthByPrimary={widthByPrimary}
+              onDone={handleLayoutDone}
+            />
+            <AutoFitView isReady={isLayoutReady} />
+            <Background variant={BackgroundVariant.Dots} gap={16} size={2} color="var(--dotbackground)" />
+            <Controls showInteractive={false} />
+          </ReactFlow>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-3 text-xs text-muted-foreground">
-        <span>
-          Solid arrows = main flow. Dashed lines = tools only where needed. Dependency handles appear only on steps
-          that use tools. Drag to adjust.
-        </span>
+        {/* Loading spinner — visible while ELK computes */}
+        {!isLayoutReady && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3 text-muted-foreground">
+              <svg
+                className="h-6 w-6 animate-spin"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                aria-hidden
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
+              </svg>
+              <span className="text-xs">Computing layout…</span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

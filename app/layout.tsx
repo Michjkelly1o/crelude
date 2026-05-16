@@ -42,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-in" afterSignOutUrl="/sign-in">
       <html lang="en" suppressHydrationWarning>
         <body
           className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
@@ -51,7 +51,12 @@ export default function RootLayout({
             <TooltipProvider delay={0}>
               {children}
             </TooltipProvider>
-            <Toaster richColors position="bottom-right" />
+            <Toaster
+              richColors
+              position="top-right"
+              offset={{ top: 30, right: 20 }}
+              mobileOffset={{ top: 30, right: 20 }}
+            />
           </ThemeProvider>
         </body>
       </html>

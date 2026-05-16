@@ -1,10 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, Download, RefreshCw, FileText, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
-import { normalizeHeroMetrics } from '@/lib/hero-metrics';
+import { Download, RefreshCw, FileText, EllipsisVertical, Pin, Pencil, Trash2 } from 'lucide-react';
+import { Button, buttonContentVariants, buttonInnerVariants, buttonVariants } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ListMenu } from '@/components/ui/list-menu';
+import { cn } from '@/lib/utils';
+import { actionToast } from '@/components/ui/alert-banner';
 import { pdf } from '@react-pdf/renderer';
 import { BlueprintPDF } from '@/components/BlueprintPDF';
 import type { Blueprint } from '@/lib/types';
@@ -18,6 +24,11 @@ interface ExportActionsProps {
   prepareDiagramCapture?: () => void | Promise<void>;
   /** Diagram PNG is only shown on the workflow tab. */
   activeTab: 'blueprint' | 'workflow';
+  /** Figma header “More” — maps to sidebar star / pin. */
+  isPinned?: boolean;
+  onPin?: () => void;
+  onRename?: () => void;
+  onDelete?: () => void;
 }
 
 /** Strip markdown syntax for clean PDF text output */
@@ -66,22 +77,13 @@ export function ExportActions({
   hasWorkflowDiagram = true,
   prepareDiagramCapture,
   activeTab,
+  isPinned = false,
+  onPin,
+  onRename,
+  onDelete,
 }: ExportActionsProps) {
-  const [copied, setCopied] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
-
-  // ── Copy text ─────────────────────────────────────────────
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(blueprint.text_result);
-      setCopied(true);
-      toast.success('Copied to clipboard!');
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error('Copy failed — try selecting the text manually.');
-    }
-  }
 
   // ── Export PDF (Structured Text Only, No Diagram) ──────────────
   // async function handleExportPDF() {
@@ -261,10 +263,10 @@ export function ExportActions({
   //       .toLowerCase()
   //       .slice(0, 40);
   //     pdf.save(`${filename}_blueprint.pdf`);
-  //     toast.success('PDF exported successfully!');
+  //     actionToast.success('PDF exported successfully!');
   //   } catch (err) {
   //     console.error('PDF export failed:', err);
-  //     toast.error('PDF export failed. Try copying the text instead.');
+  //     actionToast.error('PDF export failed. Try copying the text instead.');
   //   } finally {
   //     setExportingPdf(false);
   //   }
@@ -292,10 +294,12 @@ export function ExportActions({
       
       // 4. Cleanup
       URL.revokeObjectURL(url);
-      toast.success('PDF exported successfully!');
+      actionToast.success('PDF exported', {
+        description: 'The blueprint has been successfully saved as a PDF document.',
+      });
     } catch (err) {
       console.error('PDF export failed:', err);
-      toast.error('PDF export failed. Try copying the text instead.');
+      actionToast.error('PDF export failed. Try copying the text instead.');
     } finally {
       setExportingPdf(false);
     }
@@ -306,7 +310,7 @@ export function ExportActions({
     setExportingPng(true);
     try {
       if (!hasWorkflowDiagram) {
-        toast.error('No workflow diagram was generated for this blueprint.');
+        actionToast.error('No workflow diagram was generated for this blueprint.');
         return;
       }
 
@@ -316,7 +320,7 @@ export function ExportActions({
       const el = await waitForWorkflowContainer();
 
       if (!el) {
-        toast.error('Diagram is still loading. Wait a moment and try again.');
+        actionToast.error('Diagram is still loading. Wait a moment and try again.');
         return;
       }
 
@@ -341,50 +345,93 @@ export function ExportActions({
       link.download = `${blueprint.title.slice(0, 40).replace(/[^a-z0-9]/gi, '_')}_workflow.png`;
       link.href = dataUrl;
       link.click();
-      toast.success('Diagram downloaded!');
+      actionToast.success('Diagram downloaded!');
     } catch (err) {
       console.error('PNG export failed:', err);
-      toast.error('PNG export failed. Make sure the Workflow Diagram tab is active.');
+      actionToast.error('PNG export failed. Make sure the Workflow Diagram tab is active.');
     } finally {
       setExportingPng(false);
     }
   }
 
   const showDiagramPng = activeTab === 'workflow' && hasWorkflowDiagram;
+  const hasMoreMenu = onPin && onRename && onDelete;
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
       {/* Export PDF */}
-      <Button size="sm" onClick={handleExportPDF} disabled={exportingPdf} className="gap-1.5 text-xs h-8 cursor-pointer">
+      <Button hierarchy="Primary" size="sm" onClick={handleExportPDF} disabled={exportingPdf}>
         <FileText className="w-3.5 h-3.5" />
         {exportingPdf ? 'Exporting…' : 'Export PDF'}
       </Button>
 
-      {/* Diagram PNG — only on Workflow Diagram tab */}
-      {showDiagramPng && (
+      {/* Edit & Regenerate */}
+      <Button hierarchy="Secondary gray" size="sm" onClick={onEditRegenerate}>
+        <RefreshCw className="w-3.5 h-3.5" />
+        Edit &amp; Regenerate
+      </Button>
+
+      {/* Diagram PNG — Workflow tab only */}
+      {showDiagramPng ? (
         <Button
-          variant="outline"
+          hierarchy="Secondary gray"
           size="sm"
-          onClick={handleDownloadPNG}
+          onClick={() => void handleDownloadPNG()}
           disabled={exportingPng}
-          className="gap-1.5 text-xs h-8 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           {exportingPng ? 'Capturing…' : 'Diagram PNG'}
         </Button>
-      )}
+      ) : null}
 
-      {/* Copy text */}
-      {/* <Button variant="outline" size="sm" onClick={handleCopy} className="gap-1.5 text-xs h-8">
-        {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-        {copied ? 'Copied!' : 'Copy Text'}
-      </Button> */}
-
-      {/* Edit & Regenerate */}
-      <Button variant="outline" size="sm" onClick={onEditRegenerate} className="gap-1.5 text-xs h-8 cursor-pointer">
-        <RefreshCw className="w-3.5 h-3.5" />
-        Edit &amp; Regenerate
-      </Button>
+      {/* Figma: icon-only secondary sm + ellipsis — Pin, Rename, Delete */}
+      {hasMoreMenu ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            type="button"
+            className={cn(
+              buttonVariants({ hierarchy: 'Secondary gray', size: 'sm', icon: 'Only' }),
+              'shrink-0 outline-none'
+            )}
+            aria-label="More blueprint actions"
+          >
+            <span
+              className={buttonInnerVariants({
+                hierarchy: 'Secondary gray',
+                size: 'sm',
+                icon: 'Only',
+              })}
+            >
+              <span className={buttonContentVariants({ icon: 'Only' })}>
+                <EllipsisVertical className="size-4 text-stone-800" strokeWidth={2} />
+              </span>
+            </span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-[180px] p-2 flex flex-col gap-0 rounded-xl border border-stone-200 shadow-lg"
+          >
+            <ListMenu
+              onClick={onPin}
+              leftIcon={<Pin className="size-4" />}
+              label={isPinned ? 'Unpin' : 'Pin'}
+              variant="sm"
+            />
+            <ListMenu
+              onClick={onRename}
+              leftIcon={<Pencil className="size-4" />}
+              label="Rename"
+              variant="sm"
+            />
+            <ListMenu
+              onClick={onDelete}
+              leftIcon={<Trash2 className="size-4" />}
+              label="Delete"
+              variant="sm"
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
     </div>
   );
 }

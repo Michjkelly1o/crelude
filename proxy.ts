@@ -1,12 +1,20 @@
-import { clerkMiddleware } from '@clerk/nextjs/server';
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-export default clerkMiddleware();
+const isPublicRoute = createRouteMatcher(['/sign-in(.*)', '/privacy(.*)']);
+
+/** Next.js 16+ proxy (replaces deprecated `middleware.ts` file name). */
+export const proxy = clerkMiddleware(async (auth, req) => {
+  if (!isPublicRoute(req)) {
+    // Use app route `/sign-in` + custom UI — not Clerk’s hosted Account Portal.
+    await auth.protect({
+      unauthenticatedUrl: new URL('/sign-in', req.url).toString(),
+    });
+  }
+});
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and all static files
     '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
-    // Always run for API routes
     '/(api|trpc)(.*)',
   ],
 };

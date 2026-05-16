@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { toast } from 'sonner';
+import { actionToast } from '@/components/ui/alert-banner';
 import type { Blueprint } from '@/lib/types';
 
 const STORAGE_KEY = 'tba-blueprints';
@@ -53,12 +53,17 @@ export function useBlueprints() {
 
   const rename = useCallback((id: string, title: string) => {
     setBlueprints((prev) => prev.map((b) => (b.id === id ? { ...b, title } : b)));
-    toast.success('Blueprint renamed');
+    actionToast.success('Blueprint renamed', {
+      description: 'The new blueprint name has been saved to the workspace.',
+    });
   }, []);
 
   const remove = useCallback((id: string) => {
     setBlueprints((prev) => prev.filter((b) => b.id !== id));
-    toast.success('Blueprint deleted');
+    actionToast.error('Blueprint deleted', {
+      description:
+        'The blueprint and its associated data have been permanently removed.',
+    });
   }, []);
 
   return { blueprints, add, star, rename, remove };

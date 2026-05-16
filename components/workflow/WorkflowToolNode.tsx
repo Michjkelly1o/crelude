@@ -10,7 +10,7 @@ function WorkflowToolNodeInner({ data }: NodeProps<WorkflowToolRfNode>) {
   const sub = typeof data.subtext === 'string' ? data.subtext.trim() : '';
 
   return (
-    <div className="relative flex w-[min(140px,100%)] min-w-[120px] flex-col items-center justify-center rounded-lg border border-primary/10 bg-muted px-3 py-3 text-center shadow-lg dark:border-primary/15 dark:bg-muted">
+    <div className="relative flex w-[min(140px,100%)] min-w-[120px] flex-col items-center justify-center rounded-2xl border border-stone-200 bg-white px-3 py-3 text-center shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)] dark:border-stone-700 dark:bg-stone-900/40">
       <Handle
         type="source"
         position={Position.Top}
@@ -18,9 +18,9 @@ function WorkflowToolNodeInner({ data }: NodeProps<WorkflowToolRfNode>) {
         className="!h-2.5 !w-2.5 !border-border !bg-gray-300"
       />
       <div className="flex flex-col items-center gap-0.5">
-        <div className="text-xs font-semibold leading-tight text-foreground">{data.label}</div>
+        <div className="text-xs font-semibold leading-tight text-stone-800">{data.label}</div>
         {sub ? (
-          <div className="line-clamp-2 text-xs leading-snug text-muted-foreground">{sub}</div>
+          <div className="line-clamp-2 text-xs leading-snug text-[#6a7282]">{sub}</div>
         ) : null}
       </div>
     </div>

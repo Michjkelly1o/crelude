@@ -85,7 +85,7 @@ The **server** already assembles the full **Architect's Note** from deterministi
 ## tool_justifications
 For every tool id in CANONICAL_STACK_JSON, write a 1–2 sentence justification that connects the tool's specific capability DIRECTLY to the user's stated goal or feature. Do NOT copy the static catalog description. Be concrete — name the feature or requirement the tool satisfies.
 Example: Instead of "Supabase is a Postgres database", write "Supabase provides the real-time Postgres database needed to power your requested live-chat feed, with built-in row-level security for multi-tenant data isolation."
-Output as a JSON object: { "<tool-id>": "<justification sentence(s)>", ... }
+Output as a JSON array of objects, where each object has a "tool_id" string and a "justification" string.
 
 ## breakdown_markdown
 The server injects **## Financial Forecast** and **## The Recommended Stack** from the catalog + CANONICAL_STACK_JSON. **Do not** include those two sections yourself.

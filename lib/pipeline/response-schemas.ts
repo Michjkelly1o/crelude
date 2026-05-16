@@ -101,11 +101,11 @@ const stepCIntermediateGraphObject = {
               type: 'object' as const,
               properties: {
                 catalog_id: {
-                  anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+                  type: ['string', 'null'],
                   description: 'Catalog tool id (e.g. "clerk", "supabase"). Null for custom tools.',
                 },
                 custom_name: {
-                  anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+                  type: ['string', 'null'],
                   description: 'Custom tool name exactly as in the stack. Null for catalog tools.',
                 },
                 slot: {
@@ -114,7 +114,7 @@ const stepCIntermediateGraphObject = {
                   description: 'Dependency slot connecting tool to this step.',
                 },
               },
-              required: ['slot'],
+              required: ['catalog_id', 'custom_name', 'slot'],
               additionalProperties: false,
             },
           },
@@ -136,7 +136,7 @@ const stepCIntermediateGraphObject = {
           target: { type: 'string' as const },
           animated: { type: 'boolean' as const },
           label: {
-            anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+            type: ['string', 'null'],
             description: 'Optional label for decision branches (e.g. "If Premium", "Yes", "No").',
           },
         },
@@ -152,19 +152,19 @@ const stepCIntermediateGraphObject = {
 export const PIPELINE_STEP_A_JSON_SCHEMA = {
   name: 'pipeline_step_a',
   /** `false` avoids OpenAI 400s on edge-case schemaSubset rules; Zod still validates. */
-  strict: false,
+  strict: true,
   schema: {
     type: 'object' as const,
     properties: {
       is_valid_architecture_request: { type: 'boolean' as const },
       blueprint_title: {
-        anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+        type: ['string', 'null'],
       },
       rejection_message: {
-        anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+        type: ['string', 'null'],
       },
       architect_advisory: {
-        anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+        type: ['string', 'null'],
       },
       dropped_user_tools: { type: 'array' as const, items: { type: 'string' as const } },
       requested_tools_raw: {
@@ -193,19 +193,27 @@ export const PIPELINE_STEP_A_JSON_SCHEMA = {
 
 export const PIPELINE_STEP_B_JSON_SCHEMA = {
   name: 'pipeline_step_b',
-  strict: false,
+  strict: true,
   schema: {
     type: 'object' as const,
     properties: {
       hero_metrics: heroMetricsNonNull,
       tool_justifications: {
-        type: 'object' as const,
-        description: 'Map of tool-id → 1-2 sentence contextual justification connecting the tool to the user request.',
-        additionalProperties: { type: 'string' as const },
+        type: 'array' as const,
+        description: 'List of tool justifications connecting the tool to the user request.',
+        items: {
+          type: 'object' as const,
+          properties: {
+            tool_id: { type: 'string' as const },
+            justification: { type: 'string' as const },
+          },
+          required: ['tool_id', 'justification'],
+          additionalProperties: false,
+        },
       },
       breakdown_markdown: { type: 'string' as const },
       architect_advisory: {
-        anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+        type: ['string', 'null'],
         description:
           'Architect note markdown from ARCHITECT_FLAGS_JSON, or null if flags array is empty.',
       },
@@ -232,7 +240,7 @@ export const PIPELINE_STEP_B_JSON_SCHEMA = {
               description: 'Short display label, e.g. "User Authentication".',
             },
             intent: {
-              anyOf: [{ type: 'string' as const }, { type: 'null' as const }],
+              type: ['string', 'null'],
               description: 'Optional one-line description of what happens at this step.',
             },
             node_type: {
@@ -253,7 +261,7 @@ export const PIPELINE_STEP_B_JSON_SCHEMA = {
 
 export const PIPELINE_STEP_C_JSON_SCHEMA = {
   name: 'pipeline_step_c',
-  strict: false,
+  strict: true,
   schema: {
     type: 'object' as const,
     description:

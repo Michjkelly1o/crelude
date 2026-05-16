@@ -28,8 +28,9 @@ export function ThemeToggle({ isCollapsed = false }: ThemeToggleProps) {
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="sm"
+      hierarchy="Link color"
+      size="md"
+      icon="Only"
       className={cn(
         'h-9 w-full justify-start gap-2 px-2 text-muted-foreground hover:text-foreground',
         isCollapsed && 'justify-center px-0'
