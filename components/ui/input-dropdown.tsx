@@ -38,7 +38,8 @@ export function InputDropdown({
         disabled={disabled}
         className={cn(
           buttonVariants({ hierarchy: "Secondary gray", size: "sm", icon: "False" }),
-          "h-auto min-h-9 w-full whitespace-normal outline-none",
+          // Hug the content: width = label + chevron + padding, single line.
+          "h-auto min-h-9 w-auto whitespace-nowrap outline-none",
           "disabled:cursor-not-allowed",
           className
         )}
@@ -46,18 +47,19 @@ export function InputDropdown({
         <span
           className={cn(
             buttonInnerVariants({ hierarchy: "Secondary gray", size: "sm", icon: "False" }),
-            "h-auto min-h-0 w-full justify-between gap-2 sm:gap-6"
+            "h-auto min-h-0 w-full justify-center gap-1.5"
           )}
         >
-          <span className="min-w-0 flex-1 whitespace-normal break-words text-left text-sm font-medium leading-snug text-stone-800">
+          <span className="whitespace-nowrap text-sm font-medium leading-snug text-foreground">
             {selectedOption.label}
           </span>
-          <ChevronDown className="size-4 shrink-0 text-stone-800" />
+          <ChevronDown className="size-4 shrink-0 text-foreground" />
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="bg-white border border-stone-200 p-1 rounded-[12px] shadow-[0px_4px_10px_0px_rgba(0,0,0,0.04)] min-w-[170px] flex flex-col gap-0"
+        // w-max: popup grows to fit the longest label — never truncates
+        className="bg-card border border-border p-1.5 rounded-[12px] shadow-[0px_4px_10px_0px_rgba(0,0,0,0.04)] w-max flex flex-col gap-0"
       >
         {options.map((opt) => (
           <ListMenu

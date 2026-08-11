@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { forwardRef, useEffect, useState, type ComponentProps } from 'react';
 import { Check, FileText, GitBranch, Layers, Loader2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 import { ExampleCard } from './ExampleCard';
 
@@ -24,28 +24,68 @@ const PIPELINE_STEPS = [
   },
 ] as const;
 
-const PHASE_MS = 3200;
 const TYPING_TEXT = "We are cooking right now...";
 
-// Declared outside the main component to prevent remounting
-const SpinningLoader = ((props: any) => (
-  <Loader2 {...props} className={`${props.className || ''} animate-spin`} />
-)) as any;
+// Declared outside the main component to prevent remounting.
+// Uses forwardRef + the same LucideProps shape as `Loader2` so it can be
+// assigned to `ActiveIcon` (which is `step.icon`, a Lucide component).
+type SpinningLoaderProps = ComponentProps<typeof Loader2>;
+const SpinningLoader = forwardRef<SVGSVGElement, SpinningLoaderProps>(
+  (props, ref) => (
+    <Loader2 ref={ref} {...props} className={`${props.className || ''} animate-spin`} />
+  ),
+);
+SpinningLoader.displayName = 'SpinningLoader';
 
-export function BlueprintLoadingSkeleton() {
-  const [active, setActive] = useState(0);
+export interface BlueprintLoadingSkeletonProps {
+  /**
+   * Honest pipeline progress driven by SSE events from `/api/generate`:
+   *   0 = Step A (Planning the stack)  is running
+   *   1 = Step B (Writing the report)  is running
+   *   2 = Step C (Mapping the workflow) is running
+   *   3 = all three done (brief check-all state before the result view replaces this)
+   *
+   * Used to be a cosmetic 3.2-second interval that walked the cards
+   * regardless of what the server was doing; replaced by a real-progress
+   * prop so a fast generation no longer parks on "Mapping the workflow"
+   * for 40 seconds and a slow generation no longer flashes through all
+   * three cards in 9.6s while Step A is still running. Pass 0 for the
+   * initial value; SSE bumps it as the server reports each step.
+   */
+  activeStep?: number;
+}
+
+export function BlueprintLoadingSkeleton({ activeStep = 0 }: BlueprintLoadingSkeletonProps) {
+  const active = activeStep;
+  // Audit § 2.12 — honor OS-level reduce-motion. The spinning loader is
+  // rendered via Tailwind's `animate-spin` which our global CSS already
+  // zeroes out under `@media (prefers-reduced-motion: reduce)`, but the
+  // typewriter-style "We are cooking…" interval below would still
+  // animate without this guard. Short-circuit to the final string and
+  // skip the 100ms interval entirely for sensitive users.
+  const reducedMotion = useReducedMotion();
   const [typedText, setTypedText] = useState('');
 
-  // Handle phase progression
+  // Audit § 2.16 — soft "still working" indicator. If a single step
+  // takes longer than `STALL_THRESHOLD_MS`, surface a non-blocking note
+  // so the user knows the app isn't frozen. The hard 120s client
+  // timeout (round-1 § 2.3) is the failsafe; this is purely visual
+  // reassurance for slower-than-usual runs.
+  const STALL_THRESHOLD_MS = 45_000;
+  const [stalled, setStalled] = useState(false);
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setActive((p) => (p < PIPELINE_STEPS.length - 1 ? p + 1 : p));
-    }, PHASE_MS);
-    return () => window.clearInterval(id);
-  }, []);
+    setStalled(false);
+    if (active >= 3) return; // all-done state
+    const t = setTimeout(() => setStalled(true), STALL_THRESHOLD_MS);
+    return () => clearTimeout(t);
+  }, [active]);
 
   // Handle repeating typing effect
   useEffect(() => {
+    if (reducedMotion) {
+      setTypedText(TYPING_TEXT);
+      return;
+    }
     let i = 0;
     let isWaiting = false;
 
@@ -67,10 +107,10 @@ export function BlueprintLoadingSkeleton() {
     }, 100); // Typing speed
 
     return () => clearInterval(typingInterval);
-  }, []);
+  }, [reducedMotion]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-12">
+    <div className="flex flex-col items-center justify-center gap-0 px-5 lg:px-6 py-12 w-full">
       <div
         className="flex flex-col items-center justify-center gap-4 w-full"
         aria-label="Blueprint generation progress"
@@ -81,7 +121,6 @@ export function BlueprintLoadingSkeleton() {
 
           const cardType = isCurrent ? "step-loader" : "step-loader-off";
 
-          // Assign the stable component reference directly
           let ActiveIcon = step.icon;
           if (isDone) ActiveIcon = Check;
           if (isCurrent) ActiveIcon = SpinningLoader;
@@ -90,10 +129,11 @@ export function BlueprintLoadingSkeleton() {
             <motion.div
               key={step.title}
               layout
-              initial={{ width: 340 }}
-              animate={{ width: isCurrent ? 400 : 340 }}
+              // Mobile: full-width up to max-w; Desktop: fixed 340/400px
+              initial={{ maxWidth: 340 }}
+              animate={{ maxWidth: isCurrent ? 400 : 340 }}
               transition={{ type: "spring", bounce: 0.25, duration: 0.6 }}
-              className="flex justify-center"
+              className="flex justify-center w-full"
             >
               <ExampleCard
                 title={step.title}
@@ -107,10 +147,18 @@ export function BlueprintLoadingSkeleton() {
         })}
       </div>
 
-      <div className="mt-8 min-h-[24px] flex items-center justify-center">
+      <div className="mt-8 min-h-[24px] flex flex-col items-center justify-center gap-1">
         <p className="text-center text-sm text-muted-foreground" aria-live="polite">
           {typedText}
         </p>
+        {stalled ? (
+          <p
+            className="text-center text-xs text-muted-foreground/80"
+            aria-live="polite"
+          >
+            This step is taking a bit longer than usual — still working…
+          </p>
+        ) : null}
       </div>
     </div>
   );

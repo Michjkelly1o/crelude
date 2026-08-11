@@ -13,6 +13,14 @@
 # testing
 /coverage
 
+# dev-only test-harness capture (JSONL records of LLM runs)
+/.test-runs/
+
+# Playwright MCP outputs (screenshots, snapshots, console logs from local
+# verification runs). All artifacts produced by Playwright MCP land here per
+# `--output-dir` in .mcp.json. They're per-session + throwaway — never commit.
+/.playwright-mcp/
+
 # next.js
 /.next/
 /out/
@@ -36,6 +44,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# …but `.env.example` is the committed template for new contributors.
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +53,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Sentry Config File
+.env.sentry-build-plugin
+
+# Personal / local-only (IDE plans, agent skills, Claude Code state) — never pushed
+.cursor/
+.agents/
+.claude/
+
+# Documentation is kept LOCAL (not pushed). Nothing functional lives here
+# anymore: the pipeline docs (core_tools.md, few_shot_examples.md) were dead
+# and removed, and the DB SQL moved to `supabase/` (which IS committed).
+docs/

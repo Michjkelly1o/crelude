@@ -49,7 +49,7 @@ function WorkflowDecisionNodeInner({ data }: NodeProps<WorkflowDecisionRfNode>) 
     >
       <div
         aria-hidden
-        className="absolute bg-white shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]"
+        className="absolute bg-card shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]"
         style={{
           width: DIAMOND * 0.72,
           height: DIAMOND * 0.72,
@@ -57,21 +57,20 @@ function WorkflowDecisionNodeInner({ data }: NodeProps<WorkflowDecisionRfNode>) 
           top: '50%',
           transform: 'translate(-50%, -50%) rotate(45deg)',
           borderRadius: 10,
-          border: '1px solid #e7e5e4',
+          border: '1px solid var(--border)',
         }}
       />
 
       <div className="relative z-10 flex max-w-[min(200px,85%)] flex-col items-center justify-center gap-2 px-5">
         <div
           className={cn(
-            'inline-flex items-center gap-1 rounded-2xl border border-purple-200 bg-purple-50 py-0.5 pl-1.5 pr-2 text-xs font-medium text-purple-700',
-            'dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300'
+            'inline-flex items-center gap-1 rounded-2xl border border-node-badge-decision-border bg-node-badge-decision-bg py-0.5 pl-1.5 pr-2 text-xs font-medium text-node-badge-decision-text'
           )}
         >
           <GitBranch className="size-3 shrink-0" strokeWidth={2} aria-hidden />
           Decision
         </div>
-        <span className="max-h-[2.6rem] overflow-hidden whitespace-normal break-words text-center text-sm font-semibold leading-5 text-stone-800">
+        <span className="max-h-[2.6rem] overflow-hidden whitespace-normal break-words text-center text-sm font-semibold leading-5 text-foreground">
           {title}
         </span>
       </div>

@@ -9,16 +9,19 @@ export type FeaturedIconProps = {
   icon: LucideIcon;
   type?: FeaturedIconType;
   className?: string;
+  /** Extra classes for the inner card (e.g. `rounded-full` to match the outer when the outer is round). */
+  innerClassName?: string;
   iconClassName?: string;
 };
 
-const STONE_RADIAL =
-  "bg-[radial-gradient(120%_120%_at_50%_0%,#f4f4f1_0%,#e7e5e4_100%)]";
+const FEATURED_ICON_RADIAL =
+  "bg-[radial-gradient(120%_120%_at_50%_0%,var(--muted)_0%,var(--border)_100%)] dark:bg-[radial-gradient(120%_120%_at_50%_0%,var(--stone-700)_0%,var(--stone-800)_100%)]";
 
 export function FeaturedIcon({
   icon: Icon,
   type = "sm",
   className,
+  innerClassName,
   iconClassName,
 }: FeaturedIconProps) {
   const isLg = type === "lg";
@@ -35,24 +38,25 @@ export function FeaturedIcon({
         // No overflow-hidden: it clips inner drop-shadow and can hide the tile edge next to the shell.
         "flex shrink-0 items-center justify-center",
         isLgOff &&
-          "size-[62px] rounded-2xl bg-stone-50 p-3",
+        "size-[62px] rounded-2xl bg-secondary p-3",
         isLg && "size-[62px] rounded-2xl p-3",
         isXl && "size-[82px] rounded-[20px] p-4",
         isMd && "size-12 rounded-xl p-1.5",
         isXs && "size-8 rounded-lg p-1",
         isSm && "size-10 rounded-xl p-1.5",
-        !isLgOff && STONE_RADIAL,
+        !isLgOff && FEATURED_ICON_RADIAL,
         className
       )}
     >
       <div
         className={cn(
-          "flex h-full w-full flex-1 items-center justify-center border border-stone-200 bg-white drop-shadow-[0px_1px_5px_rgba(0,0,0,0.05)]",
+          "flex h-full w-full flex-1 items-center justify-center border border-border bg-card drop-shadow-[0px_1px_5px_rgba(0,0,0,0.05)]",
           isLgOrLgOff && "rounded-xl p-2",
           isXl && "rounded-xl p-3",
           isMd && "rounded-lg p-2",
           isSm && "rounded-lg p-1.5",
-          isXs && "rounded-md p-1"
+          isXs && "rounded-md p-1",
+          innerClassName
         )}
       >
         <Icon
@@ -62,7 +66,7 @@ export function FeaturedIcon({
             isMd && "size-4",
             isLgOrLgOff && "size-[18px]",
             isXl && "size-6",
-            isLgOff ? "text-gray-400" : "text-stone-800",
+            isLgOff ? "text-muted-foreground" : "text-foreground",
             iconClassName
           )}
           strokeWidth={2}

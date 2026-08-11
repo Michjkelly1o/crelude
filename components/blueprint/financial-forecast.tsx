@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTheme } from 'next-themes';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -11,13 +11,13 @@ import {
   ExternalLink,
   TrendingUp,
 } from 'lucide-react';
-import { Tabs } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { Alert } from '@/components/ui/alert';
 import { SectionWrapper } from '@/components/blueprint/section-wrapper';
 import { cn } from '@/lib/utils';
 import { buildStackLogoCandidates } from '@/lib/logo-url';
 import { resolveToolMention } from '@/lib/catalog/lookup';
-import { formatForecastUsd } from '@/lib/pipeline/assemble-markdown';
+import { formatForecastUsd } from '@/lib/pipeline/format-forecast-usd';
 import { parseBlockquoteMetrics } from '@/lib/blueprint/parse-blockquote-metrics';
 
 /** Tab keys aligned with the Financial Forecast markdown contract. */
@@ -48,7 +48,7 @@ const FINANCIAL_OVERVIEW_COPY: Record<FinancialTabKey, string> = {
 };
 
 const DEFAULT_FINANCIAL_DISCLAIMER =
-  'These figures are estimated baseline costs for small-to-medium scope projects. Your actual costs will vary based on traffic volume, specific feature usage, and enterprise requirements. Always verify current pricing directly with the vendor.';
+  'These are estimated baseline costs for small to medium projects. Actual pricing depends on project needs and should be verified directly with vendors.';
 
 function parseFinancialLineItem(line: string): FinancialLineItemParsed | null {
   const raw = line.trim();
@@ -191,13 +191,24 @@ function extractSummaryFromTabBlock(block: string): string {
 function parseTabBlockBody(block: string): FinancialTabParsed {
   const summary = extractSummaryFromTabBlock(block);
   const items: FinancialLineItemParsed[] = [];
+  // Dedupe rows that resolve to the SAME catalog tool. Step B occasionally
+  // lists a tool twice in the forecast (e.g. Supabase for the database and
+  // again for auth/storage), which rendered as duplicate "Supabase" pricing
+  // cards. We key by the resolved catalog id so "Supabase" + "supabase" +
+  // "Supabase (DB)" collapse to one card, while genuinely different tools
+  // (e.g. Supabase vs Supabase Auth) stay distinct. First mention wins.
+  const seen = new Set<string>();
   for (const line of block.split('\n')) {
     const t = line.trim();
     if (!t.startsWith('*') && !t.startsWith('-')) continue;
     if (/^\* \*\*Cost Breakdown:\*\*/i.test(t)) continue;
     if (/^Include ONE item for:/i.test(t)) continue;
     const item = parseFinancialLineItem(t);
-    if (item) items.push(finalizeFinancialLineItem(item));
+    if (!item) continue;
+    const key = resolveToolMention(item.name)?.id ?? item.name.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push(finalizeFinancialLineItem(item));
   }
   return { summary, items };
 }
@@ -276,7 +287,7 @@ export function parseFinancialForecastData(content: string): {
   return { ...legacyFinancialToTabs(content), disclaimer, mode: 'legacy' };
 }
 
-function formatSlidingEstimatedCost(tab: FinancialTabKey, item: FinancialLineItemParsed): string {
+export function formatSlidingEstimatedCost(tab: FinancialTabKey, item: FinancialLineItemParsed): string {
   if (item.categoryKey === 'payments') {
     return 'Variable (Per Transaction)';
   }
@@ -306,10 +317,19 @@ function FinancialToolLogo({
   name,
   websiteUrl,
   theme,
+  themeKnown,
 }: {
   name: string;
   websiteUrl: string;
   theme: 'light' | 'dark';
+  /**
+   * `false` while `next-themes` is still resolving the theme on the
+   * client. The component renders a neutral placeholder until this
+   * flips true so we never request the wrong logo variant from
+   * logo.dev (which would read as a dark logo on a dark UI). Mirrors
+   * the same gate in `<ToolLogo>`.
+   */
+  themeKnown: boolean;
 }) {
   const candidates = useMemo(
     () => buildStackLogoCandidates('', websiteUrl, theme),
@@ -317,9 +337,18 @@ function FinancialToolLogo({
   );
   const [idx, setIdx] = useState(0);
 
+  if (!themeKnown) {
+    return (
+      <div
+        className="size-7 shrink-0 rounded-[8px] bg-muted/60"
+        aria-hidden
+      />
+    );
+  }
+
   if (!candidates.length || idx >= candidates.length) {
     return (
-      <div className="flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-stone-100 text-xs font-semibold uppercase text-stone-500">
+      <div className="flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-muted text-xs font-semibold uppercase text-muted-foreground">
         {name[0] ?? '?'}
       </div>
     );
@@ -352,10 +381,20 @@ function FinancialToolCard({
   costOverride?: string;
 }) {
   const { resolvedTheme } = useTheme();
-  const uiTheme = resolvedTheme === 'dark' ? 'dark' : 'light';
+  // `next-themes` reports `undefined` on the first render — gating on
+  // `mounted` keeps `FinancialToolLogo` from requesting the wrong logo
+  // variant (the dark-on-dark OpenAI/GitHub bug). See `ToolLogo` for
+  // the matching pattern.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const uiTheme: 'light' | 'dark' = resolvedTheme === 'dark' ? 'dark' : 'light';
   const tool = useMemo(() => resolveToolMention(row.name), [row.name]);
-  const href = normalizeExternalUrl(tool?.website);
-  const siteForLogo = (tool?.website ?? href ?? '').trim();
+  // Prefer pricingUrl from catalog, fall back to website
+  const pricingUrl = normalizeExternalUrl(tool?.pricingUrl);
+  const websiteUrl = normalizeExternalUrl(tool?.website);
+  const href = pricingUrl ?? websiteUrl;
+  const isPricingLink = !!pricingUrl;
+  const siteForLogo = (tool?.website ?? websiteUrl ?? '').trim();
   const displayName = tool?.displayName ?? row.name;
   const isBufferOverages = tabKey === 'running' && isRunningBufferOveragesRow(row.name);
   const leftColumnLabel = isBufferOverages ? 'Explanation' : 'Pricing';
@@ -370,36 +409,41 @@ function FinancialToolCard({
       <div className="flex w-full items-center gap-2">
         {isBufferOverages ? (
           <div
-            className="flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-stone-200 bg-stone-50"
+            className="flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-border bg-secondary"
             aria-hidden
           >
-            <Activity className="size-3.5 text-stone-800" strokeWidth={2.5} />
+            <Activity className="size-3.5 text-foreground" strokeWidth={2.5} />
           </div>
         ) : (
-          <FinancialToolLogo name={displayName} websiteUrl={siteForLogo} theme={uiTheme} />
+          <FinancialToolLogo
+            name={displayName}
+            websiteUrl={siteForLogo}
+            theme={uiTheme}
+            themeKnown={mounted}
+          />
         )}
-        <p className="min-w-0 flex-1 text-base font-semibold leading-6 text-stone-800">
+        <p className="min-w-0 flex-1 text-base font-semibold leading-6 text-foreground">
           {displayName}
         </p>
         {showExternal ? (
-          <ExternalLink className="size-4 shrink-0 text-stone-800" strokeWidth={2} aria-hidden />
+          <ExternalLink className="size-4 shrink-0 text-foreground" strokeWidth={2} aria-hidden />
         ) : null}
       </div>
       <div className="flex w-full items-start gap-4">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="text-sm font-medium leading-5 text-[#6a7282]">{leftColumnLabel}</p>
-          <p className="text-sm font-medium leading-5 text-stone-800">{pricingText}</p>
+          <p className="text-sm font-medium leading-5 text-muted-foreground">{leftColumnLabel}</p>
+          <p className="text-sm font-medium leading-5 text-foreground">{pricingText}</p>
         </div>
         <div className="min-w-0 flex-1 space-y-0.5 text-right">
-          <p className="text-sm font-medium leading-5 text-[#6a7282]">Estimated Cost</p>
-          <p className="text-sm font-medium leading-5 text-stone-800">{costLine}</p>
+          <p className="text-sm font-medium leading-5 text-muted-foreground">Estimated Cost</p>
+          <p className="text-sm font-medium leading-5 text-foreground">{costLine}</p>
         </div>
       </div>
     </>
   );
 
   const shellClass =
-    'rounded-[20px] border border-stone-200 bg-white p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-2';
+    'rounded-[20px] border border-border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-muted-foreground/25 focus-visible:ring-offset-2';
 
   if (href && !isBufferOverages) {
     return (
@@ -407,8 +451,8 @@ function FinancialToolCard({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Open ${displayName} website (pricing)`}
-        className={cn(shellClass, 'flex flex-col gap-3 no-underline hover:bg-stone-50/60')}
+        aria-label={isPricingLink ? `View ${displayName} pricing` : `Open ${displayName} website`}
+        className={cn(shellClass, 'flex flex-col gap-3 no-underline hover:bg-card')}
       >
         {body}
       </a>
@@ -432,10 +476,10 @@ function FinancialTabPanel({
   const hasRows = toolItems.length > 0 || showSupplemental;
 
   return (
-    <div className="flex flex-col gap-1 rounded-[24px] border border-stone-200 p-1">
-      <div className="rounded-[20px] border border-stone-200 bg-white p-5 shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]">
-        <p className="text-sm font-medium leading-5 text-[#6a7282]">Overview</p>
-        <p className="mt-0.5 text-base font-medium leading-6 text-stone-800">{overview}</p>
+    <div className="flex flex-col gap-1 rounded-[24px] border border-border p-1">
+      <div className="rounded-[20px] border border-border bg-card p-5 shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]">
+        <p className="text-sm font-medium leading-5 text-muted-foreground">Overview</p>
+        <p className="mt-0.5 text-base font-medium leading-6 text-foreground">{overview}</p>
       </div>
 
       {hasRows ? (
@@ -445,17 +489,17 @@ function FinancialTabPanel({
           ))}
           {showSupplemental
             ? supplementalItems.map((row, i) => (
-                <FinancialToolCard
-                  key={`sup-${row.name}-${i}`}
-                  row={row}
-                  tabKey={tabKey}
-                  costOverride={row.cost}
-                />
-              ))
+              <FinancialToolCard
+                key={`sup-${row.name}-${i}`}
+                row={row}
+                tabKey={tabKey}
+                costOverride={row.cost}
+              />
+            ))
             : null}
         </>
       ) : (
-        <div className="rounded-[20px] border border-dashed border-stone-200 bg-white p-5 text-sm font-medium leading-5 text-[#6a7282]">
+        <div className="rounded-[20px] border border-dashed border-border bg-card p-5 text-sm font-medium leading-5 text-muted-foreground">
           No line items listed.
         </div>
       )}
@@ -464,7 +508,7 @@ function FinancialTabPanel({
 }
 
 export function FinancialForecastSection({ content }: { content: string }) {
-  const { tabs, disclaimer, mode } = parseFinancialForecastData(content);
+  const { tabs, mode } = parseFinancialForecastData(content);
   const [financialTab, setFinancialTab] = useState<FinancialTabKey>('development');
 
   const canonicalToolItems =
@@ -492,14 +536,19 @@ export function FinancialForecastSection({ content }: { content: string }) {
   return (
     <SectionWrapper icon={CreditCard} title="Financial Forecast">
       <Tabs
-        tabs={[
-          { value: 'development', label: 'Development', icon: Code },
-          { value: 'running', label: 'Running', icon: Activity },
-          { value: 'scale', label: 'Scale', icon: TrendingUp },
-        ]}
         value={financialTab}
-        onChange={(v) => setFinancialTab(v as FinancialTabKey)}
-      />
+        onValueChange={(v) => setFinancialTab(v as FinancialTabKey)}
+      >
+        {/* `w-full` so the tab strip fills the section width — by
+            default TabsList is content-sized (`w-fit`). Inside, each
+            TabsTab has `grow` so the 3 tabs share width equally,
+            matching the prior `tabWidths={['min-w-0 flex-1', ...]}`. */}
+        <TabsList className="w-full">
+          <TabsTab value="development"><Code /> Develop</TabsTab>
+          <TabsTab value="running"><Activity /> Running</TabsTab>
+          <TabsTab value="scale"><TrendingUp /> Scale</TabsTab>
+        </TabsList>
+      </Tabs>
 
       <div className="mt-4 outline-none">
         {financialTab === 'development' && (
@@ -517,11 +566,12 @@ export function FinancialForecastSection({ content }: { content: string }) {
         )}
       </div>
 
-      {disclaimer ? (
-        <div className="mt-4">
-          <Alert type="warning">{disclaimer}</Alert>
-        </div>
-      ) : null}
+      {/* Always render the canonical disclaimer rather than the parsed string,
+          so existing blueprints (with the old text baked into their stored
+          markdown) pick up copy changes immediately. */}
+      <div className="mt-4">
+        <Alert type="warning">{DEFAULT_FINANCIAL_DISCLAIMER}</Alert>
+      </div>
     </SectionWrapper>
   );
 }

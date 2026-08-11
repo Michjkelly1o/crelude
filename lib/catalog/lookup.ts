@@ -1,23 +1,42 @@
 import { normalizeMention } from './normalize-mention';
-import { ALL_CATALOG_TOOLS } from './data';
+// Reads the CLIENT-SAFE catalog mirror so this module can be imported by
+// both server pipeline code and client surfaces (FinancialToolCard,
+// TemplateCard, WorkflowBaseNode) without dragging the full data.ts
+// payload into the browser bundle. Server-only consumers that need
+// the heavier fields (tier, estimatedCost, purpose, etc.) use
+// `./lookup-server` instead.
+import { ALL_CATALOG_TOOLS_CLIENT } from './catalog-client';
+import { iterateExtraAliases } from './extra-aliases';
 import { TOOL_CATEGORY_TO_SURVIVOR_FIELD } from './survivors';
 import type { CatalogTool, CategorySurvivorMap, ToolCategoryId } from './types';
 import { TOOL_CATEGORIES } from './types';
 
-const byId = new Map(ALL_CATALOG_TOOLS.map((t) => [t.id, t]));
+const byId = new Map(ALL_CATALOG_TOOLS_CLIENT.map((t) => [t.id, t]));
 
 /** Normalized alias phrase → tool (from each row's optional `aliases` in data.ts). */
 const catalogAliasToTool = new Map<string, CatalogTool>();
-for (const t of ALL_CATALOG_TOOLS) {
+for (const t of ALL_CATALOG_TOOLS_CLIENT) {
   for (const a of t.aliases ?? []) {
     const k = normalizeMention(a);
     if (k.length === 0) continue;
     if (!catalogAliasToTool.has(k)) catalogAliasToTool.set(k, t);
   }
 }
+// Audit § 2.7 — supplemental aliases that live in code (out of the
+// Supabase-synced `data.ts`) so the next `npm run sync-catalog` doesn't
+// clobber maintainer-added shorthand. Folded into the same map the
+// per-row aliases populate; per-row entries take precedence (we skip
+// inserts that would override an existing key).
+for (const { toolId, alias } of iterateExtraAliases()) {
+  const t = byId.get(toolId);
+  if (!t) continue; // unknown id — silently dropped (audit hygiene)
+  const k = normalizeMention(alias);
+  if (k.length === 0) continue;
+  if (!catalogAliasToTool.has(k)) catalogAliasToTool.set(k, t);
+}
 
 const displayAndAliasIndex: { tool: CatalogTool; key: string }[] = [];
-for (const t of ALL_CATALOG_TOOLS) {
+for (const t of ALL_CATALOG_TOOLS_CLIENT) {
   displayAndAliasIndex.push({ tool: t, key: normalizeMention(t.displayName) });
   displayAndAliasIndex.push({ tool: t, key: normalizeMention(t.id.replace(/-/g, ' ')) });
 }
@@ -51,7 +70,7 @@ export function resolveToolMention(mention: string): CatalogTool | null {
   const n = normalizeMention(raw);
   const fromRowAlias = catalogAliasToTool.get(n);
   if (fromRowAlias) return fromRowAlias;
-  for (const t of ALL_CATALOG_TOOLS) {
+  for (const t of ALL_CATALOG_TOOLS_CLIENT) {
     if (normalizeMention(t.id.replace(/-/g, ' ')) === n) return t;
   }
 
@@ -87,6 +106,9 @@ const EMPTY_SURVIVOR_MAP = (): CategorySurvivorMap => ({
   email_survivor: null,
   analytics_survivor: null,
   cms_survivor: null,
+  data_scraping_survivor: null,
+  devops_survivor: null,
+  core_tools_survivor: null,
 });
 
 /**

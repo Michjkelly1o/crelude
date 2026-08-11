@@ -7,9 +7,26 @@ export const GUARDRAIL_MESSAGES = {
     'The generated blueprint could not be verified. Please try again with a shorter or clearer description.',
   BAD_REQUEST: 'The request was invalid. Check your inputs and try again.',
   SERVER_ERROR: 'Something went wrong on our side. Please try again in a moment.',
-  /** Set `OPENAI_API_KEY` in `.env.local` (local) or the host’s env (production). */
-  OPENAI_KEY_MISSING:
-    'OpenAI is not configured: add OPENAI_API_KEY to your environment and restart the dev server.',
+  /**
+   * Returned when the operator's deployment is missing one or more API
+   * keys required for the user's current generation. The end-user copy
+   * stays project-focused and routes them to support (per
+   * `docs/UI-Copy-Principles.md`). Operator-actionable detail (which env
+   * vars are missing, which call sites are affected) is captured in the
+   * console + Sentry breadcrumb at the route layer — never in the
+   * user-visible string. Locally-running developers see the missing env
+   * vars in their terminal logs.
+   */
+  PROVIDER_KEY_MISSING:
+    'Generation is temporarily unavailable. Please try again later, or contact support if this persists.',
+  /**
+   * The per-user daily quota check failed (Supabase count returned null —
+   * transient outage or schema problem). We block the request rather than
+   * fail-open so a sustained outage can't turn into unlimited paid LLM
+   * calls per signed-in user. See `Production-Readiness-Audit-2026-06.md` § 1.1.
+   */
+  QUOTA_CHECK_FAILED:
+    "We couldn't verify your remaining generations right now. Please try again in a moment.",
 } as const;
 
 export type GuardrailErrorCode =
@@ -19,5 +36,11 @@ export type GuardrailErrorCode =
   | 'OUTPUT_INVALID'
   | 'BAD_REQUEST'
   | 'SERVER_ERROR'
-  | 'OPENAI_KEY_MISSING'
-  | 'OPENAI_UPSTREAM';
+  | 'PROVIDER_KEY_MISSING'
+  | 'QUOTA_CHECK_FAILED'
+  /**
+   * The upstream LLM provider returned an error (auth, rate limit,
+   * invalid model, etc). `AI_UPSTREAM` is intentionally provider-agnostic
+   * so swapping DeepSeek ↔ OpenAI ↔ Anthropic doesn't churn this enum.
+   */
+  | 'AI_UPSTREAM';

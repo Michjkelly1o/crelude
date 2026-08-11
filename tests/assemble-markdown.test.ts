@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getToolById } from '@/lib/catalog/lookup';
+import { getToolByIdFull as getToolById } from '@/lib/catalog/lookup-server';
 import {
   buildFinancialForecastFromStack,
   buildRecommendedStackFromStack,
@@ -27,16 +27,20 @@ describe('assemble-markdown', () => {
     expect(md).toMatch(/> \*\*Website:\*\*/);
   });
 
-  it('injectAssembledStackSections splices after Executive and before Execution', () => {
-    const llm = `## Executive Blueprint\n\nIntro.\n\n## Execution Steps\n\n* do`;
+  it('injectAssembledStackSections splices after Executive and before the next major section', () => {
+    // `## Execution Steps` was retired from POST_EXECUTIVE_ANCHORS (folded
+    // into "Estimated Time-to-MVP"). Use a current anchor so the splice
+    // logic finds a `cut` position and preserves the Executive Blueprint
+    // at the head of the output.
+    const llm = `## Executive Blueprint\n\nIntro.\n\n## Technical Blind Spots\n\n* ⚠️ thing`;
     const out = injectAssembledStackSections(llm, [...miniStack]);
     expect(out.indexOf('## Executive Blueprint')).toBe(0);
     expect(out).toContain('## Financial Forecast');
     expect(out).toContain('## The Recommended Stack');
-    const idxExec = out.indexOf('## Execution Steps');
+    const idxBlindSpots = out.indexOf('## Technical Blind Spots');
     const idxFin = out.indexOf('## Financial Forecast');
     expect(idxFin).toBeGreaterThan(0);
-    expect(idxExec).toBeGreaterThan(idxFin);
+    expect(idxBlindSpots).toBeGreaterThan(idxFin);
   });
 
   it('formatForecastUsd rounds to 2 decimal places', () => {

@@ -8,7 +8,7 @@
 import { normalizeMention } from './normalize-mention';
 import { ALL_CATALOG_TOOLS } from './data';
 import { applyCategoryLockSurvivors, getToolById, resolveToolMention } from './lookup';
-import { fuzzyMatchCatalogTool, searchTopTools } from './search';
+import { fuzzyMatchCatalogTool } from './search';
 import type { ToolCategoryId } from './types';
 import {
   isCatalogStackIdEntry,
@@ -161,14 +161,118 @@ function dedupeEntries(entries: CanonicalStackEntry[]): CanonicalStackEntry[] {
   return out;
 }
 
+/**
+ * Audit § 2.6 — hard cap on baseline-filled stack size.
+ *
+ * Was: `searchTopTools` returned 24 candidates → category-lock could keep
+ * 8-12 → on vague prompts ("Build a SaaS for indie creators") the LLM
+ * faithfully justified $200+/month of services for an MVP-scope idea.
+ *
+ * Now: clamp the post-category-lock result to `BASELINE_STACK_MAX_SIZE`.
+ * Category lock already chose the best survivor per category, so taking
+ * the top N preserves diversity without piling redundant cross-category
+ * picks on top of each other. The audit-prescribed range was 6-8; we
+ * pick **7** as the midpoint — enough surface for a real SaaS stack
+ * (frontend + hosting + db + auth + payments + ai + notifications) while
+ * keeping the per-tool justification load tractable for the user.
+ *
+ * The user-EXPLICITLY-requested path is unaffected: this function only
+ * runs when Step A returned an EMPTY canonical_stack. When the user
+ * names tools verbatim, those drive the stack and no cap applies.
+ */
+const BASELINE_STACK_MAX_SIZE = 7;
+
+/**
+ * Curated mainstream default per category — the tool a competent architect
+ * reaches for FIRST when the user named no vendors.
+ *
+ * Why this replaced the old `searchTopTools` fuzzy path (2026-08 fix): that
+ * path fed a long space-separated keyword string into a Fuse instance with
+ * `useExtendedSearch: true`, where space means AND — so it required one tool
+ * to match EVERY keyword, matched nothing, and fell back to the first core
+ * tools in catalog (alphabetical) order. Result: EVERY vendorless prompt got
+ * the identical stack (anthropic, apidog, appdynamics, astro, auth-js,
+ * braintree…), including irrelevant tools like a payments provider in an
+ * inventory app. Capability-detection + curated defaults is prompt-aware AND
+ * anchored on real popular choices.
+ *
+ * Guarded at use: if a preferred id isn't in the catalog (it's Supabase-
+ * generated and can drift), fall back to the first core-tier tool in the
+ * category, then the first tool.
+ */
+const BASELINE_DEFAULT_TOOL_BY_CATEGORY: Partial<Record<ToolCategoryId, string>> = {
+  frontend_and_hosting: 'next-js',
+  database_and_backend: 'supabase',
+  authentication: 'clerk',
+  email_and_messaging: 'resend',
+  payments: 'stripe',
+  ai_and_llms: 'openai-api',
+  workflow_automation: 'n8n',
+  data_and_scraping: 'browserbase',
+  cms_and_content: 'hygraph',
+  analytics_and_monitoring: 'logrocket',
+};
+
+/** Categories every web/SaaS app needs — always seeded into the baseline. */
+const BASELINE_BASE_CATEGORIES: ToolCategoryId[] = [
+  'frontend_and_hosting',
+  'database_and_backend',
+  'authentication',
+];
+
+/**
+ * Feature-signal → category. When the prompt mentions the capability, that
+ * category joins the baseline. Deliberately CONSERVATIVE so we don't re-create
+ * the old noise: generic words like "dashboard"/"report" do NOT trigger
+ * analytics/monitoring (they mean a UI view, not an APM tool), and "invoice"
+ * does NOT trigger payments (an invoice is a document — only explicit
+ * pay/subscribe/billing language does).
+ */
+const BASELINE_CATEGORY_SIGNALS: Array<{ category: ToolCategoryId; re: RegExp }> = [
+  { category: 'payments', re: /\b(pay|payments?|subscriptions?|subscribe|billing|checkout|monetiz\w*|paywall|premium|recurring|pricing tiers?)\b/i },
+  { category: 'email_and_messaging', re: /\b(e-?mails?|messages?|messaging|notif\w*|reminders?|newsletters?|sms|whatsapp|receipts?)\b/i },
+  { category: 'ai_and_llms', re: /\b(a\.?i\.?|llms?|gpt|chat ?bots?|generat\w*|summar\w*|analy[sz]\w*|classif\w*|embeddings?|semantic|nlp|transcri\w*)\b/i },
+  { category: 'workflow_automation', re: /\b(automat\w*|workflows?|schedul\w*|cron|recurring|sync\w*|integrat\w*|pipelines?|triggers?|orchestrat\w*)\b/i },
+  { category: 'data_and_scraping', re: /\b(scrap\w*|crawl\w*|web data|browser automation)\b/i },
+  { category: 'cms_and_content', re: /\b(blogs?|cms|content management|articles?|publish\w*|editorial|knowledge ?base)\b/i },
+  { category: 'analytics_and_monitoring', re: /\b(analytics|metrics|observability|monitoring|error tracking|telemetry)\b/i },
+];
+
+function pickBaselineToolForCategory(category: ToolCategoryId): string | null {
+  const inCategory = ALL_CATALOG_TOOLS.filter((t) => t.category === category);
+  if (inCategory.length === 0) return null;
+  const preferred = BASELINE_DEFAULT_TOOL_BY_CATEGORY[category];
+  if (preferred && inCategory.some((t) => t.id === preferred)) return preferred;
+  const core = inCategory.find((t) => t.tier === 'core');
+  return (core ?? inCategory[0]).id;
+}
+
+/**
+ * Build a baseline stack for a VALID request whose Step A produced no named
+ * tools (the user described features, not vendors). Always includes frontend +
+ * database + auth; adds payments / email / AI / automation / scraping / CMS /
+ * analytics only when the prompt actually signals them — so two different
+ * feature prompts diverge instead of collapsing to one identical list.
+ */
 function baselineStackFromPrompt(userPrompt: string): CanonicalStackEntry[] {
-  const tools = searchTopTools(userPrompt, 24);
-  const { canonicalStackIds } = applyCategoryLockSurvivors(tools.map((t) => t.id));
-  if (canonicalStackIds.length > 0) {
-    return canonicalStackIds;
+  const needed: ToolCategoryId[] = [...BASELINE_BASE_CATEGORIES];
+  for (const signal of BASELINE_CATEGORY_SIGNALS) {
+    if (signal.re.test(userPrompt) && !needed.includes(signal.category)) {
+      needed.push(signal.category);
+    }
   }
-  const core = ALL_CATALOG_TOOLS.filter((t) => t.tier === 'core').slice(0, 5).map((t) => t.id);
-  return core;
+  const ids: string[] = [];
+  for (const category of needed) {
+    const id = pickBaselineToolForCategory(category);
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  // Category-lock is effectively a no-op here (already one-per-category) but
+  // keeps this in lockstep with the named-tool path's dedup semantics.
+  const { canonicalStackIds } = applyCategoryLockSurvivors(ids);
+  if (canonicalStackIds.length > 0) {
+    return canonicalStackIds.slice(0, BASELINE_STACK_MAX_SIZE);
+  }
+  return ALL_CATALOG_TOOLS.filter((t) => t.tier === 'core').slice(0, 5).map((t) => t.id);
 }
 
 /** Vendor strings that must not fuzzy-resolve to unrelated catalog rows (common false positives). */

@@ -23,12 +23,28 @@ function DropdownMenuContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  // Audit § 1.3 — pass-through for Base UI's collision avoidance + boundary
+  // / padding controls so callers (notably the mobile prompt dropdowns) can
+  // opt into shift-on-overflow behavior. Without this the menu could clip
+  // off-screen on narrow viewports (iPhone-class widths) after the user
+  // had typed enough to grow the textarea. Default `flip` is reasonable
+  // for most surfaces; the mobile-link wrapper in PromptInput opts in to
+  // `shift` so the menu stays put + nudges into view.
+  collisionAvoidance,
+  collisionBoundary,
+  collisionPadding,
   className,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "collisionAvoidance"
+    | "collisionBoundary"
+    | "collisionPadding"
   >) {
   return (
     <MenuPrimitive.Portal>
@@ -38,10 +54,31 @@ function DropdownMenuContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        collisionAvoidance={collisionAvoidance}
+        collisionBoundary={collisionBoundary}
+        collisionPadding={collisionPadding}
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
-          className={cn("z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-stone-200 bg-popover p-1 text-popover-foreground shadow-sm duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className)}
+          // Motion polish § P4 — entrance animation lives at the primitive
+          // level so every dropdown in the app (ExportActions ⋯ More,
+          // ThemeSelector, MoreDropdown, Profile, etc.) inherits the same
+          // motion treatment for free. Tailwind animate plugin respects
+          // `prefers-reduced-motion: reduce` by zeroing the duration.
+          //
+          // Duration `150ms` (was `100ms`): the bump gives the eye time to
+          // perceive the zoom+slide without feeling slow. Matches the
+          // "snappy but settled" mood from lib/motion/presets.ts.
+          // `min-w-[220px]` (was `min-w-32` = 128px) — bumped so every
+          // dropdown in the app shares a consistent baseline width
+          // regardless of trigger size. Consumers can override with
+          // explicit `w-[Npx]` for special cases (e.g. SidebarProfile's
+          // 246px to fit the theme picker), but the default is now wide
+          // enough that small icon triggers (⋯ More, MoreVertical) and
+          // wide button triggers (ExportActions header) produce the same
+          // menu shape. `w-(--anchor-width)` stays as the maximum width
+          // so very wide anchors still expand.
+          className={cn("z-50 max-h-(--available-height) w-(--anchor-width) min-w-[160px] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-sm duration-150 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className)}
           {...props}
         />
       </MenuPrimitive.Positioner>
@@ -135,7 +172,9 @@ function DropdownMenuSubContent({
   return (
     <DropdownMenuContent
       data-slot="dropdown-menu-sub-content"
-      className={cn("w-auto min-w-[96px] rounded-lg border border-stone-200 bg-popover p-1 text-popover-foreground shadow-lg duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className)}
+      // Motion polish § P4 — match the parent dropdown's `duration-150`
+      // so submenus feel like part of the same motion family.
+      className={cn("w-auto min-w-[96px] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg duration-150 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className)}
       align={align}
       alignOffset={alignOffset}
       side={side}

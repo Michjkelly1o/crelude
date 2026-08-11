@@ -20,7 +20,7 @@ export function SidebarCollapsibleIcon({
       onClick={onClick}
       className={cn(
         'flex items-center justify-center shrink-0 size-8 rounded-lg transition-colors',
-        'hover:bg-stone-50 text-stone-400 hover:text-stone-600',
+        'hover:bg-secondary text-muted-foreground hover:text-muted-foreground',
         className
       )}
     >

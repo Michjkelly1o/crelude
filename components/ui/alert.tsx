@@ -18,9 +18,9 @@ export interface AlertProps {
 }
 
 const TYPE_CONFIG: Record<AlertType, { icon: LucideIcon; textColor: string }> = {
-  warning: { icon: TriangleAlert, textColor: 'text-yellow-700' },
-  success: { icon: CircleCheck, textColor: 'text-green-700' },
-  Idle: { icon: Info, textColor: 'text-stone-800' },
+  warning: { icon: TriangleAlert, textColor: 'text-status-warning-text' },
+  success: { icon: CircleCheck, textColor: 'text-status-success-text' },
+  Idle: { icon: Info, textColor: 'text-foreground' },
 };
 
 export function Alert({ type = 'Idle', message, className, children }: AlertProps) {
@@ -31,22 +31,22 @@ export function Alert({ type = 'Idle', message, className, children }: AlertProp
     <div
       role="status"
       className={cn(
-        'bg-stone-50 flex flex-col items-start overflow-clip p-[4px] relative rounded-[24px] w-full',
+        'bg-secondary dark:bg-surface-container flex flex-col items-start overflow-clip p-[4px] relative rounded-[24px] w-full',
         className
       )}
     >
       <div
         className={cn(
-          'bg-white flex gap-4 items-center overflow-clip p-4 relative rounded-[20px]',
-          'border border-stone-200',
+          'bg-card flex gap-4 items-center overflow-clip p-4 relative rounded-[20px]',
+          'border border-border',
           'shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]',
           'shrink-0 w-full'
         )}
       >
         <div
           className={cn(
-            'bg-stone-50 flex items-center justify-center relative rounded-[12px] shrink-0 size-9',
-            'border border-stone-200',
+            'bg-secondary flex items-center justify-center relative rounded-[12px] shrink-0 size-9',
+            'border border-border',
             'drop-shadow-[0px_1px_5px_rgba(0,0,0,0.05)]'
           )}
         >

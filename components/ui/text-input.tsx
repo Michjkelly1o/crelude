@@ -22,9 +22,9 @@ export function TextInput({
       data-slot="text-input"
       disabled={disabled}
       className={cn(
-        'w-full min-w-0 bg-transparent border-0 outline-none p-0 m-0 font-normal text-base leading-6 placeholder:text-gray-400',
-        resolvedState === 'disabled' && 'text-gray-400 cursor-not-allowed',
-        resolvedState !== 'disabled' && 'text-stone-800',
+        'w-full min-w-0 bg-transparent border-0 outline-none p-0 m-0 font-normal text-base leading-6 placeholder:text-muted-foreground',
+        resolvedState === 'disabled' && 'text-muted-foreground cursor-not-allowed',
+        resolvedState !== 'disabled' && 'text-foreground',
         className
       )}
       {...props}

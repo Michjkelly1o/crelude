@@ -19,8 +19,12 @@ export type ParsedArchitectNote = {
   legacyBody: string | null;
 };
 
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function sliceSectionByTitle(body: string, title: string): string | null {
-  const re = new RegExp(`(^|\\n)##\\s+${title}\\b[^\\n]*\\n`, 'im');
+  const re = new RegExp(`(^|\\n)##\\s+${escapeRegex(title)}\\b[^\\n]*(?:\\n|$)`, 'im');
   const m = body.match(re);
   if (!m || m.index === undefined) return null;
   const start = m.index + m[0].length;
@@ -35,8 +39,8 @@ function parseAdjustmentLines(block: string): ParsedArchitectAdjustments {
   const removed: string[] = [];
   for (const line of block.split('\n')) {
     const trimmed = line.trim();
-    const addM = trimmed.match(/^\-\s*\*\*Added:\*\*\s*(.+)$/i);
-    const remM = trimmed.match(/^\-\s*\*\*Removed:\*\*\s*(.+)$/i);
+    const addM = trimmed.match(/^[-*]\s*\*\*Added\*?\*?:\*?\*?\s*(.+)$/i);
+    const remM = trimmed.match(/^[-*]\s*\*\*Removed\*?\*?:\*?\*?\s*(.+)$/i);
     if (addM) {
       for (const part of addM[1].split(',')) {
         const t = part.trim();

@@ -32,6 +32,10 @@ export function RenameBlueprintModal({
   }, [open, currentTitle]);
 
   const isValid = value.trim().length > 0;
+  // Audit § 3.8 — show an inline error ONLY when the user has typed
+  // something visible but it's all whitespace. An empty field is the
+  // initial state and shouldn't display an error.
+  const showWhitespaceError = value.length > 0 && !isValid;
 
   return (
     <ModalShell
@@ -53,9 +57,13 @@ export function RenameBlueprintModal({
       <div className="w-full">
         <div
           className={cn(
-            'bg-white border border-stone-300 flex gap-[8px] items-center overflow-clip px-[14px] py-[10px] relative rounded-[8px] w-full transition-all',
-            'shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05),0px_0px_0px_2px_#f4f4f1]',
-            'focus-within:shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05),0px_0px_0px_2px_#d6d3d1]'
+            'bg-card border flex gap-[8px] items-center overflow-clip px-[14px] py-[10px] relative rounded-[8px] w-full transition-all',
+            'shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)] ring-2',
+            // Audit § 3.8 — color the ring + border red when the value
+            // is whitespace-only so users see *why* Rename is disabled.
+            showWhitespaceError
+              ? 'border-destructive ring-destructive/30 focus-within:ring-destructive'
+              : 'border-input ring-muted focus-within:ring-ring',
           )}
         >
           <TextInput
@@ -70,8 +78,19 @@ export function RenameBlueprintModal({
             }}
             placeholder="Blueprint title..."
             className="flex-1"
+            aria-invalid={showWhitespaceError || undefined}
+            aria-describedby={showWhitespaceError ? 'rename-blueprint-error' : undefined}
           />
         </div>
+        {showWhitespaceError ? (
+          <p
+            id="rename-blueprint-error"
+            role="alert"
+            className="mt-1.5 text-xs text-destructive"
+          >
+            Title can&apos;t be only spaces — enter some text.
+          </p>
+        ) : null}
       </div>
     </ModalShell>
   );

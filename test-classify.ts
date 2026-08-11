@@ -1,4 +1,11 @@
-type WorkflowPlanItem = any;
+// Minimal shape needed by the classifier. This test-only file used to
+// declare `any`; typed properly so `--fix` no longer flags it.
+interface WorkflowPlanItem {
+  node_type?: string;
+  id?: string;
+  title?: string;
+  intent?: string;
+}
 type PhaseRank = number;
 
 function classifyStepPhase(item: WorkflowPlanItem): PhaseRank {

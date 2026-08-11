@@ -9,7 +9,7 @@ export interface ListMenuProps {
   leftIcon?: React.ReactNode;
   rightElement?: React.ReactNode;
   label: React.ReactNode;
-  /** 
+  /**
    * default = text-base (16px), icon 16px
    * sm      = text-sm  (14px), icon 14px
    * Both variants share the same height: h-10 (40px)
@@ -17,6 +17,13 @@ export interface ListMenuProps {
   variant?: 'default' | 'sm';
   onClick?: React.MouseEventHandler<HTMLDivElement>;
   className?: string;
+  /**
+   * When true, activating the item does NOT dismiss the parent dropdown.
+   * Used for in-place accordion toggles inside the profile dropdown
+   * (e.g. the "Help" expand/collapse) so the user can drill into a
+   * nested section without the whole menu closing on them.
+   */
+  preventClose?: boolean;
 }
 
 export function ListMenu({
@@ -27,6 +34,7 @@ export function ListMenu({
   label,
   variant = 'default',
   onClick,
+  preventClose = false,
 }: ListMenuProps) {
   const isActive = active === 'active';
   const isHover = active === 'hover';
@@ -35,12 +43,22 @@ export function ListMenu({
   return (
     <DropdownMenuItem
       onClick={onClick}
+      // base-ui's `MenuItem` exposes `closeOnClick` (default true) to
+      // control whether activating the item dismisses the parent menu.
+      // Setting it to `false` keeps the dropdown open — used by the
+      // "Help" accordion in SidebarProfile so a click flips the sub-
+      // list open/closed without closing the whole dropdown.
+      //
+      // NB: radix-ui uses a different pattern (`onSelect(e => e.
+      // preventDefault())`); this dropdown-menu.tsx wraps base-ui, so
+      // that pattern silently does nothing here.
+      closeOnClick={!preventClose}
       className={cn(
-        'group flex items-center justify-between h-10 px-2 py-0.5 rounded-xl cursor-pointer outline-none transition-colors',
+        'group flex items-center justify-between h-10 px-2 py-0.5 rounded-lg cursor-pointer outline-none transition-colors',
         isSm ? 'text-sm' : 'text-base',
-        'font-medium text-stone-800',
-        'focus:bg-stone-50 focus:text-stone-800 hover:bg-stone-50',
-        (isActive || isHover) ? 'bg-stone-50' : 'bg-transparent',
+        'font-medium text-foreground',
+        'focus:bg-secondary focus:text-foreground hover:bg-secondary',
+        (isActive || isHover) ? 'bg-secondary' : 'bg-transparent',
         className
       )}
     >

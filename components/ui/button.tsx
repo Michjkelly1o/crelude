@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 // Outer: 1.5px border, rounded 12 (sm/md) or 14 (lg/xl); inner fill rounded 10 + inset lighting via ::after
 
 const buttonVariants = cva(
-  "group/button box-border cursor-pointer inline-flex shrink-0 items-stretch justify-center overflow-hidden border border-transparent bg-transparent font-medium font-sans whitespace-nowrap transition-[border-color,box-shadow] outline-none select-none disabled:pointer-events-none",
+  "group/button box-border cursor-pointer inline-flex shrink-0 items-center justify-center overflow-hidden border border-transparent bg-transparent font-medium font-sans whitespace-nowrap transition-[border-color,box-shadow] outline-none select-none disabled:pointer-events-none",
   {
     variants: {
       hierarchy: {
@@ -58,13 +58,13 @@ const buttonVariants = cva(
         hierarchy: "Primary",
         destructive: false,
         className:
-          "border-[1.5px] border-stone-800 hover:border-stone-700 focus-visible:border-2 focus-visible:border-stone-300 disabled:border disabled:border-stone-100 disabled:hover:border-stone-100",
+          "border-[1px] border-primary hover:border-primary-outline-hover focus-visible:border-2 focus-visible:border-ring disabled:border disabled:border-border-subtle disabled:hover:border-border-subtle",
       },
       {
         hierarchy: "Primary",
         destructive: true,
         className:
-          "border-[1.5px] border-red-700 hover:border-red-800 focus-visible:border-2 focus-visible:border-red-300 disabled:border disabled:border-red-100 disabled:hover:border-red-100",
+          "border-[1px] border-btn-destructive-border hover:border-btn-destructive-border-hover focus-visible:border-2 focus-visible:border-btn-destructive-border-focus disabled:border disabled:border-btn-destructive-border-disabled disabled:hover:border-btn-destructive-border-disabled",
       },
 
       // Secondary — outer border
@@ -72,25 +72,25 @@ const buttonVariants = cva(
         hierarchy: "Secondary gray",
         destructive: false,
         className:
-          "border-[1.5px] border-stone-200 hover:border-stone-200 focus-visible:border-2 focus-visible:border-stone-300 disabled:border disabled:border-stone-100 disabled:hover:border-stone-100",
+          "border-[1px] border-border hover:border-border focus-visible:border-2 focus-visible:border-ring disabled:border disabled:border-border-subtle disabled:hover:border-border-subtle",
       },
       {
         hierarchy: "Secondary gray",
         destructive: true,
         className:
-          "border-[1.5px] border-stone-200 hover:border-stone-200 focus-visible:border-2 focus-visible:border-red-200 disabled:border disabled:border-stone-100 disabled:hover:border-stone-100",
+          "border-[1px] border-border hover:border-border focus-visible:border-2 focus-visible:border-btn-destructive-ring-focus disabled:border disabled:border-border-subtle disabled:hover:border-border-subtle",
       },
 
       // Link
       {
         hierarchy: "Link color",
         className:
-          "rounded-none border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-stone-300 focus-visible:ring-offset-0",
+          "rounded-none border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
       },
       {
         hierarchy: "Link color",
         destructive: true,
-        className: "focus-visible:ring-red-200",
+        className: "focus-visible:ring-btn-destructive-ring-focus",
       },
 
       // Heights — text
@@ -129,7 +129,7 @@ const buttonVariants = cva(
 )
 
 const buttonInnerVariants = cva(
-  "relative z-0 box-border inline-flex h-full w-full min-h-0 items-center justify-center overflow-hidden rounded-[10px] border-0 transition-[background-color,color,box-shadow] [&_svg]:pointer-events-none [&_svg]:shrink-0 after:absolute after:inset-0 after:z-[1] after:rounded-[10px] after:pointer-events-none after:content-['']",
+  "relative z-0 box-border inline-flex h-full w-full min-h-0 items-center justify-center overflow-hidden rounded-[10px] border-0 transition-[background-color,color,box-shadow] [&_svg]:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[10px] after:pointer-events-none after:content-['']",
   {
     variants: {
       hierarchy: {
@@ -158,13 +158,20 @@ const buttonInnerVariants = cva(
         hierarchy: "Primary",
         destructive: false,
         className:
-          "bg-stone-800 text-white group-hover/button:bg-stone-900 group-disabled/button:bg-stone-25 group-disabled/button:text-stone-400 after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.7),inset_0px_4px_5px_0px_rgba(255,255,255,0.25)] group-hover/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.7)] group-focus-visible/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.7),inset_0px_4px_8px_0px_rgba(255,255,255,0.4)] group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05)]",
+          "bg-primary text-primary-foreground group-hover/button:bg-primary-hover group-disabled/button:bg-background group-disabled/button:text-muted-foreground after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.05),inset_0px_-2px_4px_0px_rgba(255,255,255,0.15)] group-hover/button:after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.1)] group-focus-visible/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05),inset_0px_-2px_4px_0px_rgba(255,255,255,0.25)] group-disabled/button:after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.05)] " +
+          // Dark mode primary (near-white bg): mirror Secondary's softness recipe — wide 8px blur,
+          // low opacity bottom dark for a diffuse depth shadow. No white top rim (invisible on a
+          // near-white bg anyway, and it was what made the edge feel hard).
+          "dark:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.08)] dark:group-hover/button:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.10)] dark:group-focus-visible/button:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.10)] dark:group-disabled/button:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.04)]",
       },
       {
         hierarchy: "Primary",
         destructive: true,
         className:
-          "bg-red-700 text-white group-hover/button:bg-red-800 group-disabled/button:bg-red-50 group-disabled/button:text-red-300 after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.2),inset_0px_4px_5px_0px_rgba(255,255,255,0.25)] group-hover/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.25)] group-focus-visible/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.2),inset_0px_4px_8px_0px_rgba(255,255,255,0.35)] group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05)]",
+          // Same shadows light + dark — `--btn-destructive-bg` stays red-700 in both modes,
+          // so the existing rim recipe transfers directly.
+          "bg-btn-destructive-bg text-destructive-foreground group-hover/button:bg-btn-destructive-bg-hover group-disabled/button:bg-btn-destructive-bg-disabled group-disabled/button:text-btn-destructive-text-disabled after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.05),inset_0px_-2px_4px_0px_rgba(255,255,255,0.15)] group-hover/button:after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.06)] group-focus-visible/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05),inset_0px_-2px_4px_0px_rgba(255,255,255,0.25)] group-disabled/button:after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.05)]" +
+          "dark:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.08)] dark:group-hover/button:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.10)] dark:group-focus-visible/button:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.10)] dark:group-disabled/button:after:shadow-[inset_0px_-2px_8px_0px_rgba(0,0,0,0.04)]",
       },
 
       // Secondary
@@ -172,13 +179,18 @@ const buttonInnerVariants = cva(
         hierarchy: "Secondary gray",
         destructive: false,
         className:
-          "bg-white text-stone-800 group-hover/button:bg-stone-25 group-hover/button:text-stone-900 group-disabled/button:bg-stone-25 group-disabled/button:text-stone-400 after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.1),inset_0px_4px_8px_0px_rgba(255,255,255,0.9)] group-hover/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.1)] group-focus-visible/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.1),inset_0px_4px_8px_0px_rgba(255,255,255,0.95)] group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05)]",
+          "bg-card text-foreground group-hover/button:bg-background group-hover/button:text-foreground group-disabled/button:bg-background group-disabled/button:text-muted-foreground after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.05),inset_0px_4px_8px_0px_rgba(255,255,255,0.9)] group-hover/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.08)] group-focus-visible/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05),inset_0px_4px_8px_0px_rgba(255,255,255,0.95)] group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05)] " +
+          // dark mode: bg flips to stone-900 — the 90% white top glow becomes a halo, so swap to a
+          // small top white rim + deeper bottom inset for depth.
+          "dark:after:shadow-[inset_0px_-1px_6px_0px_rgba(0,0,0,0.5),inset_0px_1px_2px_0px_rgba(255,255,255,0.08)] dark:group-hover/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.25)] dark:group-focus-visible/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.25),inset_0px_1px_2px_0px_rgba(255,255,255,0.10)] dark:group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.10)]",
       },
       {
         hierarchy: "Secondary gray",
         destructive: true,
         className:
-          "bg-white text-red-700 group-hover/button:bg-stone-25 group-disabled/button:bg-red-50 group-disabled/button:text-red-300 after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.1),inset_0px_6px_12px_0px_rgba(255,255,255,0.9)] group-hover/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.1)] group-focus-visible/button:after:shadow-[inset_0px_-2px_3px_0px_rgba(0,0,0,0.1),inset_0px_6px_12px_0px_rgba(255,255,255,0.95)] group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05)]",
+          "bg-card text-btn-secondary-destructive-text group-hover/button:bg-background group-disabled/button:bg-btn-destructive-bg-disabled group-disabled/button:text-btn-destructive-text-disabled after:shadow-[inset_0px_-1px_2px_0px_rgba(0,0,0,0.05),inset_0px_6px_12px_0px_rgba(255,255,255,0.9)] group-hover/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.08)] group-focus-visible/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05),inset_0px_6px_12px_0px_rgba(255,255,255,0.95)] group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.05)] " +
+          // dark mode: same surface as non-destructive secondary, same rim recipe.
+          "dark:after:shadow-[inset_0px_-1px_6px_0px_rgba(0,0,0,0.5),inset_0px_1px_2px_0px_rgba(255,255,255,0.08)] dark:group-hover/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.25)] dark:group-focus-visible/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.25),inset_0px_1px_2px_0px_rgba(255,255,255,0.10)] dark:group-disabled/button:after:shadow-[inset_0px_-2px_2px_0px_rgba(0,0,0,0.10)]",
       },
 
       // Link — no pseudo overlay
@@ -186,13 +198,13 @@ const buttonInnerVariants = cva(
         hierarchy: "Link color",
         destructive: false,
         className:
-          "h-auto w-auto rounded-none bg-transparent p-0 shadow-none text-stone-800 after:hidden group-hover/button:text-stone-900 group-disabled/button:text-stone-400",
+          "h-auto w-auto rounded-none bg-transparent p-0 shadow-none text-foreground after:hidden group-hover/button:text-foreground group-disabled/button:text-muted-foreground",
       },
       {
         hierarchy: "Link color",
         destructive: true,
         className:
-          "h-auto w-auto rounded-none bg-transparent p-0 shadow-none text-red-700 after:hidden group-hover/button:text-red-800 group-disabled/button:text-red-300",
+          "h-auto w-auto rounded-none bg-transparent p-0 shadow-none text-btn-secondary-destructive-text after:hidden group-hover/button:text-btn-destructive-bg-hover group-disabled/button:text-btn-destructive-text-disabled",
       },
 
       // Text + icon padding / type (Figma)

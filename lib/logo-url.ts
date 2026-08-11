@@ -5,20 +5,12 @@
 
 export type LogoDevTheme = 'light' | 'dark' | 'auto';
 
-const DEFAULT_SIZE = 128;
-
-/** Dedupe while preserving order. */
-function dedupeUrls(urls: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const u of urls) {
-    const s = u.trim();
-    if (!s || seen.has(s)) continue;
-    seen.add(s);
-    out.push(s);
-  }
-  return out;
-}
+// Default logo size. The five surfaces that render a logo all display it
+// somewhere in 28-40px range, so a 64px asset is the ceiling we ever need
+// at retina density (2x on the largest surface). The pre-Phase-4 default
+// was 128px, which doubled the on-the-wire byte count for every logo.
+// Call sites that need a larger asset pass `size` explicitly.
+const DEFAULT_SIZE = 64;
 
 /**
  * Extract brand domain from a logo CDN URL (Clearbit legacy or Logo.dev).
@@ -41,6 +33,24 @@ export function extractDomainFromLogoUrl(href: string): string | null {
     return null;
   }
   return null;
+}
+
+/**
+ * Hostname (without a leading `www.`) parsed from any website URL. This is the
+ * bridge that lets callers who only know a tool's website — the Financial
+ * Forecast and the Workflow Diagram — resolve the SAME logo.dev image as the
+ * Recommended Stack, instead of falling back to a low-res Google favicon.
+ */
+function hostFromWebsiteUrl(website: string): string | null {
+  const w = (website ?? '').trim();
+  if (!w) return null;
+  try {
+    const u = new URL(w.startsWith('http') ? w : `https://${w}`);
+    const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+    return host || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Best-effort marketing site URL when only the logo image URL is known. */
@@ -75,40 +85,30 @@ export function buildLogoDevUrl(
 }
 
 /**
- * Ordered list of image URLs to try: Logo.dev (theme → auto → alternate theme),
- * then legacy raw URL, then Google favicon fallback.
+ * The logo image URL for a tool — ONE deterministic logo.dev image, so every
+ * section (Recommended Stack, Financial Forecast, Workflow Diagram) renders the
+ * IDENTICAL logo. The domain is taken from the logo CDN URL when available,
+ * otherwise derived from the tool's website.
+ *
+ * Returned as a single-item array for the legacy `candidates[idx]` callers; on
+ * load failure they fall back to their own placeholder — which is consistent
+ * across sections too. (A previous multi-theme + Google-favicon fallback chain
+ * could resolve to different images per section — the bug this removes.)
  */
 export function buildStackLogoCandidates(
   logoUrl: string,
   websiteUrl: string,
   uiTheme: 'light' | 'dark'
 ): string[] {
-  const list: string[] = [];
-  const domain = logoUrl ? extractDomainFromLogoUrl(logoUrl) : null;
+  const domain =
+    (logoUrl ? extractDomainFromLogoUrl(logoUrl) : null) ??
+    hostFromWebsiteUrl(websiteUrl);
 
   if (domain) {
-    const primary: LogoDevTheme = uiTheme === 'dark' ? 'dark' : 'light';
-    const alternate: LogoDevTheme = uiTheme === 'dark' ? 'light' : 'dark';
-    list.push(buildLogoDevUrl(domain, { theme: primary }));
-    list.push(buildLogoDevUrl(domain, { theme: 'auto' }));
-    list.push(buildLogoDevUrl(domain, { theme: alternate }));
-  } else if (logoUrl.trim()) {
-    list.push(logoUrl.trim());
+    return [buildLogoDevUrl(domain, { theme: uiTheme === 'dark' ? 'dark' : 'light' })];
   }
-
-  const site =
-    (websiteUrl && websiteUrl.trim()) ||
-    (domain ? `https://${domain}` : inferWebsiteFromLogoUrl(logoUrl)) ||
-    '';
-  if (site) {
-    try {
-      const u = new URL(site.startsWith('http') ? site : `https://${site}`);
-      const fav = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(u.hostname)}&sz=64`;
-      list.push(fav);
-    } catch {
-      /* skip favicon */
-    }
+  if (logoUrl.trim()) {
+    return [logoUrl.trim()];
   }
-
-  return dedupeUrls(list);
+  return [];
 }

@@ -1,0 +1,68 @@
+# Catalog Sync Drift Check
+#
+# `lib/catalog/data.ts` is auto-generated from the Supabase `tools` table via
+# `npm run sync-catalog`. Without CI, the file silently drifts whenever someone
+# edits the Supabase row but forgets to re-run sync — production then ships
+# yesterday's catalog.
+#
+# This workflow re-runs sync-catalog against the live Supabase, then fails if
+# the result differs from what's committed. The fix when this fails is one
+# command locally:
+#
+#     npm run sync-catalog && git add lib/catalog/data.ts && git commit
+#
+# Required repo secrets:
+#   SUPABASE_URL      — same value as NEXT_PUBLIC_SUPABASE_URL in .env.local
+#   SUPABASE_ANON_KEY — same value as NEXT_PUBLIC_SUPABASE_ANON_KEY
+#
+# The anon key is read-only and OK to expose to CI logs (it's the same key
+# the browser receives), but standard repo-secret handling is used regardless.
+
+name: Catalog Sync Drift Check
+
+on:
+  pull_request:
+    paths:
+      - 'lib/catalog/data.ts'
+      - 'scripts/sync-catalog.ts'
+      - 'lib/catalog/types.ts'
+      - '.github/workflows/catalog-sync-check.yml'
+  # Weekly cron — catches drift even when no PR touches the catalog files.
+  # Sundays at 03:00 UTC = quiet window for most maintainers.
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+jobs:
+  drift-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run sync-catalog against live Supabase
+        env:
+          # The sync script reads via dotenv from .env.local. Inject the same
+          # var names so it loads from process.env in CI.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: npm run sync-catalog
+
+      - name: Fail if catalog data.ts drifted
+        run: |
+          if ! git diff --exit-code lib/catalog/data.ts; then
+            echo ""
+            echo "::error::lib/catalog/data.ts is out of sync with Supabase."
+            echo "::error::Fix locally: npm run sync-catalog && git add lib/catalog/data.ts && git commit"
+            exit 1
+          fi
+          echo "Catalog is in sync."

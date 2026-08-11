@@ -17,7 +17,7 @@ export function SectionWrapper({
     <div className={cn('flex flex-col gap-4', className)}>
       <div className="flex w-full items-center gap-3">
         <FeaturedIcon icon={Icon} type="sm" className="shrink-0" />
-        <h2 className="text-lg font-semibold tracking-normal text-stone-800">{title}</h2>
+        <h2 className="text-lg font-semibold tracking-normal text-foreground">{title}</h2>
       </div>
       {children}
     </div>

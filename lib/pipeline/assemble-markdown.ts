@@ -1,4 +1,8 @@
-import { getToolById } from '@/lib/catalog/lookup';
+// Server-only: this file reads `tier`, `tierBadge`, `documentation`,
+// `estimatedCost` to render the Financial Forecast + Recommended Stack
+// markdown. Those fields live only on `CatalogToolFull`, so we hydrate
+// via `lookup-server` rather than the slim client lookup.
+import { getToolByIdFull as getToolById } from '@/lib/catalog/lookup-server';
 import type { ToolCategoryId } from '@/lib/catalog/types';
 import type { CanonicalStackEntry } from '@/lib/schemas/project-plan';
 import { isCatalogStackIdEntry, isStackCustomToolEntry } from '@/lib/schemas/project-plan';
@@ -26,13 +30,18 @@ const CATEGORY_HEADING: Record<ToolCategoryId, string> = {
   email_and_messaging: 'Email & Messaging',
   analytics_and_monitoring: 'Analytics & Monitoring',
   cms_and_content: 'CMS & Content',
+  data_and_scraping: 'Data & Scraping',
+  devops_and_infrastructure: 'DevOps & Infrastructure',
+  core_dev_tools: 'Core Dev Tools',
 };
 
 const POST_EXECUTIVE_ANCHORS = [
-  '## Execution Steps',
   '## Technical Blind Spots',
   '## Estimated Time-to-MVP',
   '## Docs & Learning Path',
+  // '## Execution Steps' was retired — folded into the Estimated Time-to-MVP
+  // build plan. Legacy stored blueprints may still contain it; indexOf simply
+  // returns -1 for absent anchors, so no special handling is needed.
 ] as const;
 
 function hostFromWebsite(url: string): string {
@@ -48,10 +57,30 @@ function logoDevRawUrl(website: string): string {
   return `https://img.logo.dev/${encodeURIComponent(hostFromWebsite(website))}`;
 }
 
-/** Round catalog sums for display (avoids `1067.8200000000002` in markdown/UI). */
-export function formatForecastUsd(n: number): string {
-  const r = Math.round(n * 100) / 100;
-  return Number.isInteger(r) ? String(r) : r.toFixed(2);
+// Re-exported from a client-safe sibling so Client Components (e.g.
+// `components/blueprint/financial-forecast.tsx`) can pull just the
+// formatter without dragging this server-only module into the browser
+// bundle. Server callers can keep importing from `assemble-markdown`.
+export { formatForecastUsd } from './format-forecast-usd';
+import { formatForecastUsd } from './format-forecast-usd';
+
+/**
+ * Deterministically strip em dashes (U+2014) and en dashes (U+2013) from any
+ * piece of LLM prose before it reaches the UI. Per
+ * `docs/text-workflow-audit-06-2026.md`, em dashes are banned across the
+ * whole blueprint surface (text + workflow). The Step B/C prompts forbid
+ * them too, but a deterministic sweep guarantees compliance even when the
+ * model slips.
+ *
+ * Strategy: replace any run of optional whitespace around a `—` or `–` with
+ * ` - ` (hyphen with single surrounding spaces), then collapse adjacent
+ * spaces. Newlines are preserved (we only collapse runs of spaces/tabs).
+ */
+export function stripEmDashes(input: string): string {
+  if (!input) return input;
+  return input
+    .replace(/[ \t]*[–—][ \t]*/g, ' - ')
+    .replace(/[ \t]{2,}/g, ' ');
 }
 
 type ResolvedForMarkdown = {
@@ -207,7 +236,7 @@ export function buildFinancialForecastFromStack(stack: CanonicalStackEntry[]): s
     '',
     `**Overview:** ${mvpLaunchScale}`,
     '',
-    '> ⚠️ **Disclaimer:** *These figures are estimated baseline costs for small-to-medium scope projects. Your actual costs will vary based on traffic volume, specific feature usage, and enterprise requirements. Always verify current pricing directly with the vendor.*',
+    '> ⚠️ **Disclaimer:** *These are estimated baseline costs for small to medium projects. Actual pricing depends on project needs and should be verified directly with vendors.*',
     '',
     '### Development',
     `**Summary:** ${mvpLaunchScale}`,
@@ -299,13 +328,13 @@ function buildDocsLearningPathBody(stack: CanonicalStackEntry[]): string {
   for (const e of stack) {
     if (isStackCustomToolEntry(e)) {
       lines.push(
-        `- [${e.name} — website](${e.website}) - Start with the vendor’s documentation from their homepage.`
+        `- [${e.name}](${e.website}) - Start with the vendor's documentation from their homepage.`
       );
       continue;
     }
     const row = resolveEntry(e);
     lines.push(
-      `- [${row.displayName} — documentation](${row.docsUrl}) - Official docs URL from the product catalog.`
+      `- [${row.displayName}](${row.docsUrl}) - Official docs URL`
     );
   }
   lines.push('');
@@ -326,14 +355,22 @@ export function injectAssembledStackSections(
   stack: CanonicalStackEntry[],
   toolJustifications: Record<string, string> = {}
 ): string {
-  const md = stripDuplicatePricingSections(llmBreakdownNoForecastOrStack);
+  // Sanitize em dashes from inbound LLM prose AND from tool justifications
+  // before they get woven into the assembled markdown. Belt-and-suspenders
+  // for the prompt-side ban; see docs/text-workflow-audit-06-2026.md.
+  const cleanLlm = stripEmDashes(llmBreakdownNoForecastOrStack);
+  const cleanJustifications: Record<string, string> = {};
+  for (const [k, v] of Object.entries(toolJustifications)) {
+    cleanJustifications[k] = stripEmDashes(v);
+  }
+  const md = stripDuplicatePricingSections(cleanLlm);
   let cut = -1;
   for (const a of POST_EXECUTIVE_ANCHORS) {
     const i = md.indexOf(a);
     if (i >= 0 && (cut < 0 || i < cut)) cut = i;
   }
   const financial = buildFinancialForecastFromStack(stack);
-  const rec = buildRecommendedStackFromStack(stack, toolJustifications);
+  const rec = buildRecommendedStackFromStack(stack, cleanJustifications);
   let out: string;
   if (cut < 0) {
     out = [financial, rec, md].filter(Boolean).join('\n\n');

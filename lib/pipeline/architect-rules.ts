@@ -1,9 +1,13 @@
 ﻿/**
  * Deterministic architect rules: capability-driven triggers, ranked candidates, typed events.
+ *
+ * SERVER-ONLY. Imports the FULL catalog so we can score on `tier`,
+ * `ruleProfiles`, and `estimatedCost`. Reaches `lookup-server` rather
+ * than `lookup` because the rules engine needs the heavy fields that
+ * the slim client catalog deliberately omits.
  */
-import { ALL_CATALOG_TOOLS } from '@/lib/catalog/data';
-import { getToolById } from '@/lib/catalog/lookup';
-import type { CatalogTool, ToolCategoryId } from '@/lib/catalog/types';
+import { ALL_CATALOG_TOOLS, getToolByIdFull as getToolById } from '@/lib/catalog/lookup-server';
+import type { CatalogToolFull as CatalogTool, ToolCategoryId } from '@/lib/catalog/types';
 import type { ArchitectRuleEvent } from '@/lib/pipeline/rule-events';
 import { legacyFlagsFromEvents } from '@/lib/pipeline/rule-events';
 import {
@@ -13,7 +17,13 @@ import {
 } from '@/lib/schemas/project-plan';
 
 export type RuleTrace = {
-  ruleId: 'redundancy' | 'missing_infrastructure' | 'compatibility' | 'cost_optimization' | 'final_normalization';
+  ruleId:
+    | 'redundancy'
+    | 'baas_dedup'
+    | 'missing_infrastructure'
+    | 'compatibility'
+    | 'cost_optimization'
+    | 'final_normalization';
   triggered: boolean;
   beforeStack: string[];
   afterStack: string[];
@@ -163,12 +173,22 @@ function splitCatalogEntries(entries: readonly CanonicalStackEntry[]): {
   return { catalogIds, custom };
 }
 
-function capabilityUnion(ids: readonly string[]): Set<string> {
+function capabilityUnion(
+  ids: readonly string[],
+  customs: readonly StackCustomTool[] = [],
+): Set<string> {
   const u = new Set<string>();
   for (const id of ids) {
     const t = getToolById(id);
     if (!t) continue;
     for (const c of caps(t)) u.add(c);
+  }
+  // Phase 8.6 — fold custom-tool-declared capability tags into the same
+  // union the catalog tools contribute to. Normalize via the same helper
+  // so casing / spacing matches the catalog side; unknown tags are
+  // harmlessly added (downstream rules just won't match them).
+  for (const c of customs) {
+    for (const tag of c.capabilities ?? []) u.add(normalize(tag));
   }
   return u;
 }
@@ -230,16 +250,97 @@ function runRedundancy(
   return deduped;
 }
 
-function runInfrastructure(
-  userWorking: string[],
+/**
+ * Phase 7.9 — pair-wise BaaS dedup inside `database_and_backend`.
+ *
+ * Why this lives outside `runRedundancy`:
+ *   - `runRedundancy` skips `database_and_backend` entirely so polyglot
+ *     DB layers (Postgres + Redis, Mux + R2) survive intact.
+ *   - But BaaS platforms (Supabase, Firebase, Appwrite) ARE redundant
+ *     with each other — they each bundle DB + auth + storage + functions,
+ *     and shipping two of them in one stack guarantees confusion.
+ *
+ * Implementation:
+ *   - Collect every working tool that carries the `baas` capability.
+ *   - If two or more land in the same stack, score them the same way
+ *     `runRedundancy` does (mvp_friendly first, requested order as
+ *     tiebreaker) and drop the losers.
+ *   - Emit a single `deduplicated` event with `reasonCode: 'baas_dedup'`
+ *     so the architect's note explains the swap.
+ *
+ * Complementary DB-layer tools (e.g. `redis` + `supabase`) are
+ * untouched — only the `baas`-tagged subset is collapsed.
+ */
+function runBaasRedundancy(
+  working: string[],
   requestedIds: Set<string>,
   originalOrder: Map<string, number>,
   events: ArchitectRuleEvent[],
   traces: RuleTrace[]
 ): string[] {
-  let working = [...userWorking];
+  const baasIds: string[] = [];
+  for (const id of working) {
+    const t = getToolById(id);
+    if (!t) continue;
+    if (t.category !== 'database_and_backend') continue;
+    if (!caps(t).includes('baas')) continue;
+    baasIds.push(id);
+  }
+  if (baasIds.length <= 1) return working;
+
+  const scored = [...baasIds].sort((a, b) => {
+    const ta = getToolById(a);
+    const tb = getToolById(b);
+    if (!ta || !tb) return a.localeCompare(b);
+    const sa = scoreTool(ta, requestedIds, originalOrder) + ecosystemBoost(ta, working);
+    const sb = scoreTool(tb, requestedIds, originalOrder) + ecosystemBoost(tb, working);
+    if (sa !== sb) return sb - sa;
+    return a.localeCompare(b);
+  });
+  const keeper = scored[0]!;
+  const removed = scored.slice(1);
+  const toRemove = new Set(removed);
+
+  events.push({
+    type: 'deduplicated',
+    trigger: 'redundancy:baas',
+    beforeTools: [...baasIds],
+    afterTools: [keeper],
+    addedTools: [],
+    removedTools: removed,
+    reasonCode: 'baas_dedup',
+    reasonHuman:
+      removed.length === 1
+        ? `Kept ${displayName(keeper)} as the BaaS layer; ${displayName(removed[0])} would have overlapped on auth, DB, and storage.`
+        : `Kept ${displayName(keeper)} as the BaaS layer; ${removed.map(displayName).join(', ')} would have overlapped on auth, DB, and storage.`,
+  });
+
+  const deduped = working.filter((id) => !toRemove.has(id));
+  traces.push({
+    ruleId: 'baas_dedup',
+    triggered: true,
+    beforeStack: [...working],
+    afterStack: deduped,
+    changes: [...toRemove].map((r) => `removed:${r}`),
+    reason: 'baas_dedup',
+  });
+  return deduped;
+}
+
+function runInfrastructure(
+  userWorking: string[],
+  requestedIds: Set<string>,
+  originalOrder: Map<string, number>,
+  events: ArchitectRuleEvent[],
+  traces: RuleTrace[],
+  customs: readonly StackCustomTool[] = []
+): string[] {
+  const working = [...userWorking];
   for (const rule of DEPENDENCY_RULES) {
-    const capUnion = capabilityUnion(working);
+    // Phase 8.6 — fold custom-tool capabilities into the trigger check so
+    // a custom payment processor (Outseta, Lemonsqueezy alt, etc.) still
+    // triggers `payments_need_transactional_email`.
+    const capUnion = capabilityUnion(working, customs);
     const trig = rule.triggerAnyCapabilities.some((c) => capUnion.has(normalize(c)));
     const satisfied = rule.requiredAnyCapabilities.some((c) => capUnion.has(normalize(c)));
     if (!trig || satisfied) continue;
@@ -286,7 +387,7 @@ function runInfrastructure(
       reason: rule.id,
     });
     capUnion.clear();
-    for (const c of capabilityUnion(working)) capUnion.add(c);
+    for (const c of capabilityUnion(working, customs)) capUnion.add(c);
   }
   return working;
 }
@@ -297,10 +398,11 @@ function runCompatibility(
   requestedIds: Set<string>,
   originalOrder: Map<string, number>,
   events: ArchitectRuleEvent[],
-  traces: RuleTrace[]
+  traces: RuleTrace[],
+  customs: readonly StackCustomTool[] = []
 ): string[] {
   for (const cr of CONFLICT_RULES) {
-    const capUnion = capabilityUnion(working);
+    const capUnion = capabilityUnion(working, customs);
     const lhs = normalize(cr.lhsCapability);
     const rhs = normalize(cr.rhsCapability);
     if (!capUnion.has(lhs) || !capUnion.has(rhs)) continue;
@@ -357,10 +459,30 @@ function runCompatibility(
   return working;
 }
 
-function leanCostScope(primaryGoal: string, userPrompt: string): boolean {
+/**
+ * Audit § 2.8 — cost-optimization gate widened.
+ *
+ * Was: `personal` goal OR literal "MVP" word.
+ * Now: also fires for explicit budget signals in the user prompt — the
+ * audit cited "bootstrapped", "under $50/month", "tight budget",
+ * "low-cost launch", "lean startup", "indie creator" as cases the
+ * original regex missed. SaaS prompts with explicit cost constraints
+ * now get the cost-swap rules instead of the premium baseline.
+ *
+ * Pattern notes:
+ *   - `low.?cost` covers "low cost" and "low-cost".
+ *   - `bootstrapp` covers "bootstrap", "bootstrapping", "bootstrapped".
+ *   - `under .*\/?mo` covers "under $50/month", "under $20/mo", etc.
+ *   - `tight.*budget` keeps the qualifier-tolerant phrasing.
+ *   - The full regex is kept simple over clever — we want easy diffing
+ *     when ops add a new term.
+ */
+export function leanCostScope(primaryGoal: string, userPrompt: string): boolean {
   const g = normalize(primaryGoal).replace(/-/g, '_');
   if (g === 'personal') return true;
-  return /\bmvp\b/i.test(userPrompt);
+  return /(\bmvp\b|\bbudget(ed)?\b|\bcheap(er|est)?\b|\blow.?cost\b|\bunder\b.*\$.*\/?mo|\bbootstrap(p(ed|ing))?\b|\btight.*budget\b|\blean\b.*\b(startup|launch|stack|app|build)\b|\baffordable\b|\bindie(\s+(?:creator|hacker|maker|dev|developer))?\b)/i.test(
+    userPrompt,
+  );
 }
 
 function runCostOptimization(
@@ -524,8 +646,20 @@ export function evaluateArchitectRules(
 
   let working = dropUnknownCatalogIds(rawCatalog, events, traces);
   working = runRedundancy(working, requestedIds, originalOrder, events, traces);
-  working = runInfrastructure(working, requestedIds, originalOrder, events, traces);
-  working = runCompatibility(userPrompt, working, requestedIds, originalOrder, events, traces);
+  // Audit § 2.11 verified — all transactional-email and SMS tools share
+  // `email_and_messaging` category in the current catalog, so
+  // `runRedundancy` above already collapses resend + sendgrid + twilio
+  // pile-ups. A separate capability-cluster pass would over-trigger on
+  // cross-category tools that happen to carry the email capability
+  // incidentally (e.g. propelauth lives in `authentication` but has
+  // transactional-email). No further action — the existing category
+  // gate is the right answer here.
+  // Phase 7.9 — dedup overlapping BaaS platforms (Supabase + Firebase, etc).
+  // Runs AFTER runRedundancy so per-category dedup decisions are final, and
+  // BEFORE runInfrastructure so a dropped BaaS can't claim the auth+DB slot.
+  working = runBaasRedundancy(working, requestedIds, originalOrder, events, traces);
+  working = runInfrastructure(working, requestedIds, originalOrder, events, traces, custom);
+  working = runCompatibility(userPrompt, working, requestedIds, originalOrder, events, traces, custom);
   working = runCostOptimization(primaryGoal, userPrompt, working, requestedIds, originalOrder, events, traces);
   working = runFinalDedup(working, events, traces);
 

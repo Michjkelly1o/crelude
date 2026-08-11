@@ -30,6 +30,26 @@ export const stackCustomToolSchema = z.object({
   category: toolCategoryEnum,
   website: z.string().url().max(500),
   reason: z.string().min(1).max(2_000),
+  /**
+   * Phase 8.6 — OPTIONAL capability tags the LLM can declare on a custom
+   * tool to make it visible to the architect's feature-detection rules.
+   *
+   * Why optional: backwards-compat. Pre-Phase-8.6 custom tools were
+   * opaque; new ones can opt in by tagging themselves with
+   * `'payment-gateway'`, `'transactional-email'`, etc. (the same enum
+   * `KNOWN_CAPABILITIES` validates for catalog rows). The architect's
+   * `runInfrastructure` / `runCompatibility` rules add these to the
+   * working capability union so e.g. a custom "Outseta" tagged
+   * `payment-gateway` triggers `payments_need_transactional_email`
+   * just like a catalog Stripe would.
+   *
+   * Validation is loose at this layer (z.string().max() — not the
+   * full KNOWN_CAPABILITIES enum) so a Step-A LLM that emits a tag
+   * we haven't added yet doesn't get rejected — `capabilityUnion`
+   * in architect-rules normalizes via the existing `normalize()`
+   * helper and quietly ignores tags it can't match.
+   */
+  capabilities: z.array(z.string().min(1).max(64)).max(16).optional(),
 });
 
 /**

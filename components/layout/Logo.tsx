@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 interface LogoProps {
@@ -8,8 +9,20 @@ interface LogoProps {
 }
 
 /**
- * App logo component.
- * Matches the "Logo" component in Figma.
+ * App logo (Crelude).
+ *
+ * Serves two theme-locked variants via CSS visibility rather than a
+ * `useTheme()` hook — that avoids a hydration flash (the theme resolves
+ * AFTER the first paint, so a hook-driven swap would render the wrong
+ * variant for one frame). Both images ship in the HTML; the active
+ * `.dark` class on `<html>` (set by ThemeProvider) toggles which one is
+ * visible via Tailwind's `dark:` variant.
+ *
+ * Assets live under `public/logo/` so `next/image` can serve them with
+ * automatic optimization, lazy-loading, and correct cache headers.
+ * Copy relationship:
+ *   - `light-logo.webp` = BLACK mark, meant for LIGHT-mode backgrounds
+ *   - `dark-logo.webp`  = WHITE mark, meant for DARK-mode backgrounds
  */
 export function Logo({ className, iconOnly = false }: LogoProps) {
   return (
@@ -17,32 +30,35 @@ export function Logo({ className, iconOnly = false }: LogoProps) {
       className={cn(
         'flex items-center gap-2 select-none',
         iconOnly && 'w-full justify-center',
-        className
+        className,
       )}
     >
-      <div className="flex items-center justify-center size-8 shrink-0">
-        {/* Logo icon - Using an SVG that resembles the Figma design */}
-        <svg 
-          width="25" 
-          height="24" 
-          viewBox="0 0 25 24" 
-          fill="none" 
-          xmlns="http://www.w3.org/2000/svg"
-          className="size-full"
-        >
-          <path 
-            d="M12.5 2C6.98 2 2.5 6.48 2.5 12C2.5 17.52 6.98 22 12.5 22C18.02 22 22.5 17.52 22.5 12C22.5 6.48 18.02 2 12.5 2ZM12.5 20C8.09 20 4.5 16.41 4.5 12C4.5 7.59 8.09 4 12.5 4C16.91 4 20.5 7.59 20.5 12C20.5 16.41 16.91 20 12.5 20Z" 
-            fill="#FB2C36" 
-          />
-          <path 
-            d="M12.5 7C9.74 7 7.5 9.24 7.5 12C7.5 14.76 9.74 17 12.5 17C15.26 17 17.5 14.76 17.5 12C17.5 9.24 15.26 7 12.5 7Z" 
-            fill="#FB2C36" 
-          />
-        </svg>
+      <div className="relative flex items-center justify-center size-8 shrink-0">
+        {/* Light-mode logo — black mark on light bg. Visible by default,
+            hidden when the `.dark` class is on <html>. */}
+        <Image
+          src="/logo/light-logo.webp"
+          alt="Crelude logo"
+          width={32}
+          height={32}
+          priority
+          className="size-full object-contain dark:hidden"
+        />
+        {/* Dark-mode logo — white mark on dark bg. Hidden by default,
+            revealed when the `.dark` class is on <html>. */}
+        <Image
+          src="/logo/dark-logo.webp"
+          alt=""
+          aria-hidden
+          width={32}
+          height={32}
+          priority
+          className="size-full object-contain hidden dark:block"
+        />
       </div>
       {!iconOnly && (
-        <span className="font-semibold text-lg tracking-tight text-stone-800 font-sans">
-          Kanalabs
+        <span className="font-semibold text-lg tracking-tight text-foreground font-sans">
+          Crelude
         </span>
       )}
     </div>

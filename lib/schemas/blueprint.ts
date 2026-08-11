@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { MAX_PROJECT_DESCRIPTION_LENGTH } from '@/lib/guardrails/prompt-injection';
 import { WORKFLOW_DEPENDENCY_SLOT_JSON_ENUM } from '@/lib/workflow-contract';
+import { canonicalStackArraySchema } from '@/lib/schemas/project-plan';
 
 const dependencySlotEnum = z.enum(
   WORKFLOW_DEPENDENCY_SLOT_JSON_ENUM as unknown as [string, ...string[]]
@@ -10,8 +11,11 @@ const dependencySlotEnum = z.enum(
 /**
  * Node `type` from the model / JSON schema. `process` appears when the prompt names
  * lifecycle phases (Initiate / Process / Deliver); `default` is the legacy alias.
+ * `database_schema` is a synthetic node injected client-side — the LLM never
+ * produces it, but persisted blueprints may include it if a workflow_json round-trip
+ * happens (so the enum must accept it for parse-validation).
  */
-export const workflowNodeTypeSchema = z.enum(['input', 'default', 'output', 'decision', 'process']);
+export const workflowNodeTypeSchema = z.enum(['input', 'default', 'output', 'decision', 'process', 'database_schema']);
 
 export const workflowNodeRoleSchema = z.enum(['primary', 'tool']);
 
@@ -263,6 +267,23 @@ export const blueprintSchema = z
     is_starred: z.boolean(),
     is_valid: z.boolean(),
     rejection_message: z.union([z.string().max(8_000), z.null()]),
+    /**
+     * Optional + default false so blueprints persisted BEFORE this feature shipped
+     * (where the Supabase column would return NULL) parse cleanly and behave as
+     * "no database needed" in the UI.
+     */
+    requires_database: z.boolean().optional().default(false),
+    /**
+     * Frozen canonical_stack from generation time. Optional + default [] for
+     * pre-feature blueprints; legacy code paths must handle the empty array.
+     */
+    canonical_stack: canonicalStackArraySchema.optional().default([]),
+    /**
+     * Pointer into the versions JSONB array indicating which version matches
+     * the top-level snapshot fields. Optional + defaults to 0 so legacy rows
+     * parse cleanly (they're treated as single-version blueprints).
+     */
+    current_version_index: z.number().int().nonnegative().optional().default(0),
     created_at: isoTimestamp,
     updated_at: isoTimestamp,
   })
@@ -284,4 +305,37 @@ export const generateRequestBodySchema = z.object({
   inputText: z.string().min(1).max(MAX_PROJECT_DESCRIPTION_LENGTH),
   comfortLevel: z.enum(['visual', 'scripter']),
   primaryGoal: z.enum(['personal', 'saas']),
+  /**
+   * When set, append the generated payload as a NEW version on this existing
+   * blueprint instead of inserting a new top-level row. Used by the "Edit &
+   * Regenerate" flow to keep iterations grouped under one sidebar entry.
+   * The server verifies ownership before mutating.
+   *
+   * Accepts `string | null | undefined`: the home-page form ALWAYS includes
+   * the field in the JSON body (it's part of the `{ ...values,
+   * regenerateBlueprintId }` spread) and JSON.stringify serializes
+   * unset React state as `null`, not as a missing key. Treating null as
+   * "no regeneration" mirrors that natural client behavior so a fresh
+   * "Generate" click never trips body-schema validation.
+   */
+  regenerateBlueprintId: z.string().uuid().nullish(),
+  /**
+   * Dev-only model override sent by the model-comparison dropdown in
+   * PromptInput. The /api/generate route ONLY forwards this when
+   * `process.env.NODE_ENV === 'development'` — production traffic
+   * silently ignores it. Format: bare id (`'gpt-5-mini'`) or
+   * `<provider>/<model>` (`'openai/gpt-5-mini'`). See `modelOverride`
+   * on `AIStructuredRequest` for full semantics.
+   */
+  _devAiModel: z.string().max(120).optional().nullable(),
+  /**
+   * Dev-only reasoning-effort override sent by the matching dropdown in
+   * PromptInput. Same dev-gate as `_devAiModel`. Only honored by OpenAI
+   * reasoning-class models (gpt-5 family + o-series) — non-reasoning
+   * models silently ignore it at the provider layer.
+   */
+  _devReasoningEffort: z
+    .enum(['minimal', 'low', 'medium', 'high'])
+    .optional()
+    .nullable(),
 });

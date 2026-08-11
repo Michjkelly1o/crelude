@@ -1,0 +1,73 @@
+# Lighthouse CI
+#
+# Runs Lighthouse against the production build for two key routes (home
+# + sign-in) on every PR. Fails the build if any Core Web Vitals or
+# accessibility score drops below the baseline in `.lighthouserc.json`.
+#
+# Routes covered (see .lighthouserc.json):
+#   - `/`         — landing / home (logged-out users see the marketing
+#                   surface; logged-in users see the prompt form)
+#   - `/sign-in`  — auth landing (cold-start path for new users)
+#
+# The `/result` view requires auth + a generated blueprint, so it's not
+# easily run in unauthenticated CI. We rely on Vercel Speed Insights
+# § 4.1 to track real-user perf on that route.
+#
+# Local repro:
+#   npm run build && npm run start &
+#   npx -y @lhci/cli@0.14.x autorun
+#
+# Adjust thresholds in `.lighthouserc.json` — start permissive, tighten
+# as the steady-state baseline emerges.
+
+name: Lighthouse CI
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'next.config.ts'
+      - '.lighthouserc.json'
+      - '.github/workflows/lighthouse-ci.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build
+        env:
+          # Same minimal-secrets pattern as bundle-size.yml — needed so the
+          # build doesn't 500 trying to render the ClerkProvider chrome.
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SENTRY_DSN: ''
+          SENTRY_AUTH_TOKEN: ''
+        run: npm run build
+
+      - name: Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ./.lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true

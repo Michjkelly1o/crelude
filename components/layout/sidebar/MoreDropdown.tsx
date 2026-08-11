@@ -33,7 +33,7 @@ export function MoreDropdown({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           'flex items-center justify-center shrink-0 rounded-[10px] transition-colors group/morebtn outline-none',
-          isMini ? 'size-9' : 'size-11 bg-stone-50 hover:bg-stone-100',
+          isMini ? 'size-9' : 'size-11 bg-secondary hover:bg-muted',
           className
         )}
       >
@@ -41,17 +41,20 @@ export function MoreDropdown({
           className={cn(
             'flex items-center justify-center rounded-[10px] transition-colors',
             isMini
-              ? 'size-[32px] bg-transparent group-hover/morebtn:bg-white group-hover/morebtn:border-stone-200 group-hover/morebtn:border group-hover/morebtn:shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)] group-data-[state=open]/morebtn:bg-white group-data-[state=open]/morebtn:border-stone-200'
-              : 'size-[36px] bg-white shadow-dropdown'
+              ? 'size-[32px] bg-transparent group-hover/morebtn:bg-card dark:group-hover/morebtn:bg-card group-hover/morebtn:border-border group-hover/morebtn:border dark:group-hover/morebtn:border-border dark:group-hover/morebtn:border group-data-[state=open]/morebtn:bg-card group-data-[state=open]/morebtn:border-border'
+              : 'size-[36px] bg-card shadow-dropdown dark:shadow-none'
           )}
         >
-          <MoreVertical className="size-4 text-stone-800" />
+          <MoreVertical className="size-4 text-foreground dark:group-hover/morebtn:text-foreground" />
         </div>
       </DropdownMenuTrigger>
 
+      {/* Width: no explicit override — inherits the primitive's
+          `min-w-[220px]` so this matches every other dropdown in the
+          app (ExportActions ⋯, Profile, etc.). */}
       <DropdownMenuContent
         align="end"
-        className="w-[180px] p-2 flex flex-col gap-0 rounded-xl border border-stone-200 shadow-lg"
+        className="p-1.5 flex flex-col gap-0 rounded-xl border border-border shadow-[0px_4px_10px_0px_rgba(0,0,0,0.04)]"
       >
         <ListMenu
           onClick={onPin}
@@ -69,9 +72,20 @@ export function MoreDropdown({
 
         <ListMenu
           onClick={onDelete}
-          leftIcon={<Trash2 className="size-4" />}
+          leftIcon={<Trash2 className="size-4 text-destructive!" />}
           label="Delete"
           variant="sm"
+          // Tailwind v4 important (suffix `!`) is load-bearing here:
+          // the primitive `DropdownMenuItem` ships with
+          // `not-data-[variant=destructive]:focus:**:text-accent-foreground`
+          // which has specificity (0,2,0) — the `:not([attr]):focus`
+          // combo outranks our `:focus *` (0,1,0). Same cascade order
+          // doesn't help when specificity differs, so `!` is the only
+          // way to keep the label red when Base UI sets `:focus` on
+          // the item (which it does the moment the cursor enters).
+          // `**:text-destructive!` paints every descendant red across
+          // every state — default, hover, focus, keyboard-highlighted.
+          className="**:text-destructive!"
         />
       </DropdownMenuContent>
     </DropdownMenu>

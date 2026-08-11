@@ -46,9 +46,13 @@ describe('requested_tools_raw grounding', () => {
   });
 
   it('displayLabels title-cases unknown vendors', () => {
-    const labels = displayLabelsForRequestedToolsRaw(['airtable', 'vendorexample']);
-    expect(labels).toContain('Airtable');
-    expect(labels).toContain('Vendorexample');
+    // Use clearly-fictional vendor names so future catalog growth (e.g. the
+    // historical `'airtable'` input now fuzzy-matches to DeepInfra) can't
+    // turn this assertion into a moving target. The intent under test is
+    // that strings the catalog cannot resolve are surfaced in Title Case.
+    const labels = displayLabelsForRequestedToolsRaw(['acmewidgetbox', 'fakevendortool']);
+    expect(labels).toContain('Acmewidgetbox');
+    expect(labels).toContain('Fakevendortool');
   });
 
   it('displayLabels dedupes by resolved catalog id (DeepSeek AI vs DeepSeek API)', () => {
@@ -140,5 +144,47 @@ describe('normalizeCanonicalStackFromStepA', () => {
       isValidRequest: false,
     });
     expect(entries.length).toBe(0);
+  });
+});
+
+describe('baseline stack is prompt-aware (2026-08 regression)', () => {
+  const idsFor = (prompt: string): string[] => {
+    const { entries } = normalizeCanonicalStackFromStepA([], {
+      userPrompt: prompt,
+      isValidRequest: true,
+    });
+    return entries.filter((e): e is string => typeof e === 'string');
+  };
+
+  const INVENTORY =
+    'track my inventory stock, do my business reports, automate my daily task, save all my invoices';
+  const NETWORK =
+    'save all my network in one place, a dashboard to map my network, and automate message and docs creation so messages send automatically';
+  const VIDEO_SUBS =
+    'a video course platform where students pay a monthly subscription to watch and we email receipts';
+
+  it('always seeds the mainstream base (frontend + db + auth)', () => {
+    const ids = idsFor(INVENTORY);
+    expect(ids).toContain('next-js');
+    expect(ids).toContain('supabase');
+    expect(ids).toContain('clerk');
+  });
+
+  it('two different feature prompts produce DIFFERENT stacks (no identical fill)', () => {
+    // The old bug: every vendorless prompt collapsed to the same alphabetical
+    // core-tool list. These two must diverge.
+    expect(idsFor(INVENTORY)).not.toEqual(idsFor(NETWORK));
+  });
+
+  it('adds payments ONLY when the prompt signals it', () => {
+    // Neither inventory nor network mention paying/subscribing — no payment tool.
+    expect(idsFor(INVENTORY)).not.toContain('stripe');
+    expect(idsFor(NETWORK)).not.toContain('stripe');
+    // The subscription app does get one.
+    expect(idsFor(VIDEO_SUBS)).toContain('stripe');
+  });
+
+  it('adds automation when the prompt says "automate"', () => {
+    expect(idsFor(INVENTORY)).toContain('n8n');
   });
 });

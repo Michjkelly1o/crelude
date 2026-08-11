@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+// Tests use the FULL lookup so the existing `.tier` assertions still
+// resolve. The slim lookup at `@/lib/catalog/lookup` is exercised
+// implicitly via `applyCategoryLockSurvivors` + `resolveToolMention`
+// (whose return values only touch slim fields like `displayName`).
 import { ALL_CATALOG_TOOLS } from '@/lib/catalog/data';
 import {
   applyCategoryLockSurvivors,
   CATALOG_ID_LIST,
   getCatalogIdSet,
-  getToolById,
   resolveToolMention,
 } from '@/lib/catalog/lookup';
+import { getToolByIdFull as getToolById } from '@/lib/catalog/lookup-server';
 
 describe('catalog lookup', () => {
   it('getToolById returns core tool', () => {

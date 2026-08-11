@@ -12,19 +12,44 @@ import {
   GitBranch,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import type { Components as MarkdownComponents } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { MvpTimeAccordion } from "@/components/ui/mvp-time-accordion";
+
+/**
+ * Shared `<a>` override for every `<ReactMarkdown>` instance in this
+ * file. The blueprint text comes from the LLM and frequently embeds
+ * external links — documentation, pricing pages, GitHub repos. Without
+ * `target="_blank"`, the click navigates the user's tab away, killing
+ * the blueprint view they were reading. `rel="noopener noreferrer"`
+ * closes the reverse-tab-nab + referrer-leak vector that `_blank`
+ * otherwise opens.
+ *
+ * Frozen at module load so the same identity is passed to every
+ * `<ReactMarkdown>` — keeps the components prop reference-stable across
+ * renders (avoids cache-busting react-markdown's internal memo).
+ */
+const MARKDOWN_COMPONENTS: MarkdownComponents = {
+  a: ({ href, children, ...rest }) => (
+    <a {...rest} href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+};
+import {
+  MvpTimeAccordion,
+  type MvpSprint,
+  type MvpTaskGroup,
+} from "@/components/ui/mvp-time-accordion";
 import { cn } from '@/lib/utils';
 import { buildStackLogoCandidates, inferWebsiteFromLogoUrl } from '@/lib/logo-url';
+import { ToolLogo } from '@/components/ui/tool-logo';
+import type { Blueprint } from '@/lib/types';
 import type { HeroMetrics } from '@/lib/types';
 import { ToolCard } from '@/components/ui/tool-card';
 import { ToolDocumentationCard } from '@/components/ui/tool-documentation-card';
 import { BlindSpotCard } from '@/components/ui/blind-spot-card';
 import { SectionWrapper } from '@/components/blueprint/section-wrapper';
-import {
-  ExecutiveBlueprintSection,
-  ArchitectNoteCard,
-} from '@/components/blueprint/architect-note';
+import { ExecutiveBlueprintSection } from '@/components/blueprint/architect-note';
 import { FinancialForecastSection } from '@/components/blueprint/financial-forecast';
 import { parseBlockquoteMetrics } from '@/lib/blueprint/parse-blockquote-metrics';
 
@@ -78,28 +103,61 @@ function stripEstimatedBuildTimeLines(content: string): string {
     .trim();
 }
 
-type MvpSprint = { title: string; tasks: string[] };
-
-/** Parses `### Sprint N: Title (Week X)` blocks with `-` or `*` task lines. */
+/**
+ * Parses the Estimated Time-to-MVP build plan into a 3-level tree:
+ *   `### Sprint N: Title (Week X)`  →  `#### Phase — Tool`  →  `- task`
+ *
+ * Backward-compatible: a sprint whose tasks sit directly under the `###`
+ * heading with no `####` phase (legacy blueprints, or model drift) yields a
+ * single group with `label: null`, which the UI renders as a flat task list.
+ */
 function parseMvpSprints(content: string): MvpSprint[] {
   const sprints: MvpSprint[] = [];
-  // Use a more relaxed regex to catch variations of Sprint headings
+  // Relaxed regex catches Sprint / Phase / Week heading variations.
   const parts = content.split(/\n(?=###\s+Sprint\s+\d+|###\s+Phase\s+\d+|###\s+Week\s+\d+)/i);
   for (const part of parts) {
     const lines = part.split('\n');
     const firstLine = lines[0]?.trim() ?? '';
     const hm = firstLine.match(/^###\s+((?:Sprint|Phase|Week)\s+\d+(?:[^:]*:\s*.+)?)$/i);
     if (!hm) continue;
-    const title = hm[1].replace(/^\*\*|\*\*$/g, '').trim(); // Remove bold asterisks just in case
-    const rest = lines.slice(1).join('\n');
-    const tasks = rest
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.startsWith('*') || l.startsWith('-'))
-      .map((l) => l.replace(/^[-*]\s+/, '').replace(/^\*\*|\*\*$/g, '').trim())
-      .filter((l) => l.length > 0 && !l.startsWith('**Why:**'));
-    if (tasks.length > 0) {
-      sprints.push({ title, tasks });
+    const title = hm[1].replace(/^\*\*|\*\*$/g, '').trim();
+
+    const groups: MvpTaskGroup[] = [];
+    let current: MvpTaskGroup | null = null;
+
+    for (const raw of lines.slice(1)) {
+      const line = raw.trim();
+      if (!line) continue;
+
+      // #### Phase heading — starts a new (labelled) group.
+      const groupMatch = line.match(/^#{4,6}\s+(.+)$/);
+      if (groupMatch) {
+        const label = groupMatch[1].replace(/\*\*/g, '').trim();
+        if (label) {
+          current = { label, tasks: [] };
+          groups.push(current);
+        }
+        continue;
+      }
+
+      // - task / * task — belongs to the current group, or an ungrouped one.
+      if (/^[-*]\s+/.test(line)) {
+        const task = line
+          .replace(/^[-*]\s+/, '')
+          .replace(/^\*\*|\*\*$/g, '')
+          .trim();
+        if (task.length === 0 || task.startsWith('**Why:**')) continue;
+        if (!current) {
+          current = { label: null, tasks: [] };
+          groups.push(current);
+        }
+        current.tasks.push(task);
+      }
+    }
+
+    const nonEmpty = groups.filter((g) => g.tasks.length > 0);
+    if (nonEmpty.length > 0) {
+      sprints.push({ title, groups: nonEmpty });
     }
   }
   return sprints;
@@ -282,35 +340,13 @@ function resolveStackHref(item: ParsedStackItem): string | null {
   return inferWebsiteFromLogoUrl(item.logoUrl);
 }
 
+/**
+ * Thin wrapper around the shared `<ToolLogo>` — kept as a named function
+ * so existing in-file callers don't need to know about the consolidation.
+ * All logo-rendering details (theme, fit, fallback) live in `<ToolLogo>`.
+ */
 function StackLogo({ logoUrl, websiteUrl }: { logoUrl: string; websiteUrl: string }) {
-  const { resolvedTheme } = useTheme();
-  const uiTheme = resolvedTheme === 'dark' ? 'dark' : 'light';
-
-  const candidates = useMemo(
-    () => buildStackLogoCandidates(logoUrl, websiteUrl, uiTheme),
-    [logoUrl, websiteUrl, uiTheme]
-  );
-
-  const [idx, setIdx] = useState(0);
-
-  if (idx >= candidates.length) {
-    return (
-      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-        <Layers className="w-4 h-4 text-primary" aria-hidden />
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
-      <img
-        src={candidates[idx]}
-        alt=""
-        className="h-full w-full object-contain"
-        onError={() => setIdx((k) => k + 1)}
-      />
-    </div>
-  );
+  return <ToolLogo logoUrl={logoUrl} websiteUrl={websiteUrl} />;
 }
 
 function parsePhases(content: string) {
@@ -366,12 +402,12 @@ function parseBlindSpots(content: string) {
     // Find separator (colon or dash)
     const sepIndex = text.match(/[:–—\-]\s/);
     if (sepIndex && sepIndex.index !== undefined) {
-      let title = text.substring(0, sepIndex.index).replace(/^\*\*|\*\*$/g, '').trim();
-      let desc = text.substring(sepIndex.index + sepIndex[0].length).trim();
+      const title = text.substring(0, sepIndex.index).replace(/^\*\*|\*\*$/g, '').trim();
+      const desc = text.substring(sepIndex.index + sepIndex[0].length).trim();
       if (title.length > 0) spots.push({ title, description: desc });
     } else {
       // If no separator, the whole thing is the title
-      let title = text.replace(/^\*\*|\*\*$/g, '').trim();
+      const title = text.replace(/^\*\*|\*\*$/g, '').trim();
       if (title.length > 0) spots.push({ title, description: '' });
     }
   }
@@ -416,7 +452,7 @@ function RecommendedStackSection({ content }: { content: string }) {
     return (
       <SectionWrapper icon={Layers} title="The Recommended Stack">
         <div className="prose prose-sm max-w-none text-muted-foreground">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>{content}</ReactMarkdown>
         </div>
       </SectionWrapper>
     );
@@ -424,7 +460,7 @@ function RecommendedStackSection({ content }: { content: string }) {
 
   return (
     <SectionWrapper icon={Layers} title="The Recommended Stack">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
         {items.map((item, i) => {
           const href = resolveStackHref(item);
           const categoryLabel = displayCategoryForStackItem(item.category, item.logoAlt);
@@ -453,7 +489,7 @@ function ExecutionStepsSection({ content }: { content: string }) {
     return (
       <SectionWrapper icon={GitBranch} title="Execution Steps">
         <div className="prose prose-sm max-w-none text-muted-foreground">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>{content}</ReactMarkdown>
         </div>
       </SectionWrapper>
     );
@@ -500,7 +536,7 @@ function TechnicalBlindSpotsSection({ content }: { content: string }) {
     return (
       <SectionWrapper icon={AlertTriangle} title="Technical Blind Spots">
         <div className="prose prose-sm max-w-none text-muted-foreground">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>{content}</ReactMarkdown>
         </div>
       </SectionWrapper>
     );
@@ -508,8 +544,9 @@ function TechnicalBlindSpotsSection({ content }: { content: string }) {
 
   return (
     <SectionWrapper icon={AlertTriangle} title="Technical Blind Spots">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {spots.map((spot, i) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+        {/* Capped at 6 — matches the prompt contract + the hero metric. */}
+        {spots.slice(0, 6).map((spot, i) => (
           <BlindSpotCard
             key={i}
             index={String(i + 1).padStart(2, '0')}
@@ -539,7 +576,7 @@ function TimeToMVPSection({ content }: { content: string }) {
     return (
       <SectionWrapper icon={Clock} title="Estimated Time-to-MVP">
         <div className="prose prose-sm max-w-none text-muted-foreground">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>{content}</ReactMarkdown>
         </div>
       </SectionWrapper>
     );
@@ -583,25 +620,34 @@ function DocsSection({ content }: { content: string }) {
 
   if (!links.length) {
     return (
-      <SectionWrapper icon={BookOpen} title="Documentations">
+      <SectionWrapper icon={BookOpen} title="Documentation">
         <div className="prose prose-sm max-w-none text-muted-foreground">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>{content}</ReactMarkdown>
         </div>
       </SectionWrapper>
     );
   }
 
   return (
-    <SectionWrapper icon={BookOpen} title="Documentations">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {links.map((link, i) => (
-          <ToolDocumentationCard
-            key={i}
-            name={link.text}
-            description={link.description || 'Official tool documentation.'}
-            href={link.url}
-          />
-        ))}
+    <SectionWrapper icon={BookOpen} title="Documentation">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        {links.map((link, i) => {
+          // Strip common " - Documentation", " Docs", " - Docs", " Documentation" suffixes
+          // so cards show only the tool name (e.g. "Next.js" not "Next.js - Documentation")
+          const cleanName = link.text
+            .replace(/\s*[-–]\s*Docs?(umentation)?s?$/i, '')  // "- Documentation", "- Docs"
+            .replace(/\s+Docs?(umentation)?s?$/i, '')           // "Documentation", "Docs"
+            .replace(/\s*[-–]\s*$/, '')                         // trailing bare " -" or " –"
+            .trim() || link.text;
+          return (
+            <ToolDocumentationCard
+              key={i}
+              name={cleanName}
+              description="Official docs URL"
+              href={link.url}
+            />
+          );
+        })}
       </div>
     </SectionWrapper>
   );
@@ -612,41 +658,32 @@ function DefaultSection({ header, content }: { header: string; content: string }
     <div className="flex flex-col gap-3">
       <h2 className="text-base font-semibold text-foreground">{header}</h2>
       <div className="prose prose-sm max-w-none text-muted-foreground">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>{content}</ReactMarkdown>
       </div>
     </div>
   );
 }
 
+/** Loose match for the model's "Executive" heading variants (Blueprint, Summary, Overview, Brief…). */
+function isExecutiveHeader(header: string): boolean {
+  return /\bexecutive\b/i.test(header);
+}
+
 // ── Section router ────────────────────────────────────────────
-function renderSection(
-  section: Section,
-  idx: number,
-  heroMetrics?: HeroMetrics | null,
-  architectAdvisory?: string | null
-) {
+function renderSection(section: Section, idx: number) {
   const h = section.header.toLowerCase();
   const key = `${section.header}-${idx}`;
 
-  if (h.includes('executive blueprint'))
-    return (
-      <ExecutiveBlueprintSection
-        key={key}
-        content={section.content}
-        heroMetrics={heroMetrics}
-        architectAdvisory={architectAdvisory}
-      />
-    );
   if (h.includes('financial forecast'))
     return <FinancialForecastSection key={key} content={section.content} />;
   if (h.includes('recommended stack') || h.includes('stack'))
     return <RecommendedStackSection key={key} content={section.content} />;
   if (h.includes('execution steps') || h.includes('execution'))
     return <ExecutionStepsSection key={key} content={section.content} />;
-  if (h.includes('blind spot'))
-    return <TechnicalBlindSpotsSection key={key} content={section.content} />;
   if (h.includes('time-to-mvp') || h.includes('estimated time'))
     return <TimeToMVPSection key={key} content={section.content} />;
+  if (h.includes('blind spot'))
+    return <TechnicalBlindSpotsSection key={key} content={section.content} />;
   if (
     h.includes('docs') ||
     h.includes('learning') ||
@@ -666,6 +703,15 @@ interface TextBlueprintProps {
   heroMetrics?: HeroMetrics | null;
   /** Shown below hero metrics when the architect consolidated redundant user-requested tools. */
   architectAdvisory?: string | null;
+  /**
+   * Drives the "Where to build it" tertiary tile row inside the Executive
+   * Blueprint section. Pass-through to `ExecutiveBlueprintSection`. Omit
+   * any field to suppress the recommendation (the component returns null
+   * on empty `canonicalStack` per spec § 5.1).
+   */
+  canonicalStack?: Blueprint['canonical_stack'];
+  comfortLevel?: Blueprint['comfort_level'];
+  primaryGoal?: Blueprint['primary_goal'];
   contentId?: string;
 }
 
@@ -673,35 +719,71 @@ export function TextBlueprint({
   markdown,
   heroMetrics,
   architectAdvisory,
+  canonicalStack,
+  comfortLevel,
+  primaryGoal,
   contentId = 'text-blueprint-content',
 }: TextBlueprintProps) {
   const sections = splitSections(markdown);
-  const firstExecutiveIdx = useMemo(() => {
-    return sections.findIndex((s) => s.header.toLowerCase().includes('executive blueprint'));
-  }, [sections]);
 
-  const orphanAdvisory =
-    firstExecutiveIdx < 0 && architectAdvisory?.trim() ? architectAdvisory.trim() : null;
+  const executiveIdx = useMemo(
+    () => sections.findIndex((s) => isExecutiveHeader(s.header)),
+    [sections]
+  );
+  const executiveContent = executiveIdx >= 0 ? sections[executiveIdx].content : '';
+
+  const hasAdvisory = Boolean(architectAdvisory?.trim());
+  const hasExecutive = Boolean(executiveContent.trim());
+  const hasMetrics = Boolean(heroMetrics);
+  const showExecutive = hasExecutive || hasAdvisory || hasMetrics;
+
+  /** Defines the canonical visual order of sections regardless of LLM output order. */
+  function sectionPriority(h: string): number {
+    const lh = h.toLowerCase();
+    if (lh.includes('financial forecast')) return 0;
+    if (lh.includes('recommended stack') || lh.includes('stack')) return 1;
+    if (lh.includes('execution steps') || lh.includes('execution')) return 2;
+    if (lh.includes('time-to-mvp') || lh.includes('estimated time')) return 3;
+    if (lh.includes('blind spot')) return 4;
+    if (
+      lh.includes('docs') ||
+      lh.includes('learning') ||
+      lh.includes('documentation') ||
+      lh.includes('references') ||
+      lh.includes('resources')
+    ) return 5;
+    return 99;
+  }
+
+  // Non-executive sections sorted by canonical display priority
+  const orderedSections = useMemo(
+    () =>
+      sections
+        .map((s, i) => ({ s, i }))
+        .filter(({ i }) => i !== executiveIdx)
+        .sort((a, b) => sectionPriority(a.s.header) - sectionPriority(b.s.header)),
+    [sections, executiveIdx]  
+  );
 
   return (
     <div id={contentId} className="flex flex-col gap-10">
-      {orphanAdvisory ? (
-        <ArchitectNoteCard executiveSummaryMd="" advisoryMarkdown={orphanAdvisory} />
+      {showExecutive ? (
+        <ExecutiveBlueprintSection
+          content={executiveContent}
+          heroMetrics={heroMetrics ?? null}
+          architectAdvisory={architectAdvisory ?? null}
+          canonicalStack={canonicalStack}
+          comfortLevel={comfortLevel}
+          primaryGoal={primaryGoal}
+        />
       ) : null}
-      {sections.length > 0
-        ? sections.map((s, i) =>
-            renderSection(
-              s,
-              i,
-              heroMetrics && firstExecutiveIdx === i ? heroMetrics : null,
-              firstExecutiveIdx === i ? architectAdvisory ?? null : null
-            )
-          )
-        : (
+      {orderedSections.length > 0
+        ? orderedSections.map(({ s, i }) => renderSection(s, i))
+        : !showExecutive ? (
           <div className="prose prose-sm max-w-none text-muted-foreground">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>{markdown}</ReactMarkdown>
           </div>
-        )}
+        ) : null}
     </div>
   );
 }

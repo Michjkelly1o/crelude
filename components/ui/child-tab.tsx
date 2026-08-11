@@ -32,15 +32,15 @@ export function ChildTab({
       type="button"
       onClick={onClick}
       className={cn(
-        'group relative flex shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-[14px] px-3 py-2 text-sm font-medium leading-5 tracking-normal transition-colors',
-        'outline-none focus-visible:ring-2 focus-visible:ring-stone-300 focus-visible:ring-offset-0',
+        'group relative flex items-center justify-center gap-1.5 overflow-hidden rounded-[10px] px-3 py-2 text-sm font-medium leading-5 tracking-normal transition-colors',
+        'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
         isActive &&
-          'border border-stone-200 bg-white text-stone-800 shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]',
+        'border border-border bg-card text-foreground shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]',
         isHover &&
-          'border border-stone-200 bg-stone-50 text-stone-800 shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]',
+        'border border-border bg-secondary text-foreground shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]',
         !isActive &&
-          !isHover &&
-          'border border-transparent bg-transparent text-[#6a7282] shadow-none hover:border-stone-200 hover:bg-stone-50 hover:text-stone-800 hover:shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]',
+        !isHover &&
+        'border border-transparent bg-transparent text-muted-foreground shadow-none hover:border-border hover:bg-secondary hover:text-foreground hover:shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)] dark:hover:shadow-none dark:hover:border-border dark:hover:bg-muted/50',
         className
       )}
     >
@@ -50,8 +50,8 @@ export function ChildTab({
             className={cn(
               'size-4',
               isActive || isHover
-                ? 'text-stone-800'
-                : 'text-[#6a7282] group-hover:text-stone-800'
+                ? 'text-foreground'
+                : 'text-muted-foreground group-hover:text-foreground'
             )}
             strokeWidth={2}
           />

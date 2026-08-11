@@ -1,7 +1,7 @@
 'use client';
 
 // Figma Node: 1711-6481 — floating action alert / Sonner toast.
-// Outer: stone-50 p-1 rounded-24 + soft shadow; inner: white, border-stone-200, rounded-[22px].
+// Outer: stone-50 p-1 rounded-24 + soft shadow; inner: white, border-border, rounded-[22px].
 
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -34,26 +34,26 @@ const VARIANT_ICON: Record<AlertBannerVariant, LucideIcon> = {
 };
 
 const ICON_CLASS: Record<AlertBannerVariant, string> = {
-  warning: 'text-yellow-700',
-  success: 'text-green-800',
-  info: 'text-stone-800',
-  error: 'text-red-800',
+  warning: 'text-status-warning-icon',
+  success: 'text-status-success-icon',
+  info: 'text-foreground',
+  error: 'text-status-error-icon',
 };
 
 const TITLE_CLASS: Record<AlertBannerVariant, string> = {
-  warning: 'text-yellow-700',
-  success: 'text-green-800',
-  info: 'text-stone-800',
-  error: 'text-red-800',
+  warning: 'text-status-warning-text',
+  success: 'text-status-success-text',
+  info: 'text-foreground',
+  error: 'text-status-error-text',
 };
 
 const CLOSE_CLASS: Record<AlertBannerVariant, string> = {
   warning:
-    'text-stone-800 hover:bg-stone-100 hover:text-stone-900 focus-visible:ring-stone-300',
+    'text-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring',
   success:
-    'text-stone-800 hover:bg-stone-100 hover:text-stone-900 focus-visible:ring-stone-300',
-  info: 'text-stone-800 hover:bg-stone-100 hover:text-stone-900 focus-visible:ring-stone-300',
-  error: 'text-red-800 hover:bg-stone-100 hover:text-stone-900 focus-visible:ring-stone-300',
+    'text-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring',
+  info: 'text-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring',
+  error: 'text-status-error-icon hover:bg-muted hover:text-foreground focus-visible:ring-ring',
 };
 
 export function AlertBanner({
@@ -73,20 +73,20 @@ export function AlertBanner({
   return (
     <div
       className={cn(
-        'flex w-full flex-col items-stretch overflow-hidden rounded-[24px] bg-stone-100 p-1',
+        'flex w-full flex-col items-stretch overflow-hidden rounded-[24px] bg-muted dark:bg-surface-container p-1',
         'shadow-[0px_10px_60px_-12px_rgba(0,0,0,0.1)]',
         className
       )}
     >
       <div
         className={cn(
-          'flex w-full shrink-0 items-center gap-4 overflow-hidden rounded-[22px] border border-stone-300 bg-white p-4',
+          'flex w-full shrink-0 items-center gap-4 overflow-hidden rounded-[22px] border border-input bg-card p-4',
           'shadow-[0px_1px_10px_0px_rgba(0,0,0,0.05)]'
         )}
       >
         <div
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-[12px] border border-stone-200 bg-stone-50',
+            'flex size-9 shrink-0 items-center justify-center rounded-[12px] border border-border bg-secondary',
             'drop-shadow-[0px_1px_5px_rgba(0,0,0,0.05)]'
           )}
         >
@@ -102,7 +102,7 @@ export function AlertBanner({
             {primary}
           </p>
           {description ? (
-            <p className="w-full font-medium text-gray-400">{description}</p>
+            <p className="w-full font-medium text-muted-foreground">{description}</p>
           ) : null}
         </div>
         {onDismiss ? (
@@ -143,7 +143,9 @@ function pushActionToast(
         message={message}
         description={options?.description}
         onDismiss={() => toast.dismiss(id)}
-        className="pointer-events-auto w-[min(100vw-2rem,440px)]"
+        // Mobile: full-width with 12px margin each side — matches MCP 1804:6883
+        // Desktop: fixed width capped at 440px
+        className="pointer-events-auto w-[calc(100vw-24px)] sm:w-[min(100vw-2rem,440px)]"
       />
     ),
     {

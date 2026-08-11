@@ -3,7 +3,21 @@
  * Not a full safety model — pairs with API auth, rate limits, and model refusals.
  */
 
-const MAX_PROJECT_DESCRIPTION_LENGTH = 12_000;
+/**
+ * Exported so the client-side prompt input (audit § 2.1) can enforce the
+ * same cap natively via `maxLength` — avoids the "paste 20K chars →
+ * click submit → wait → 422 INPUT_TOO_LONG" UX dead end. Single source
+ * of truth: change here and the input cap follows automatically.
+ *
+ * Tightened to 5,000 chars (was 12,000) — the prompt-input box doesn't
+ * need a small-novel allowance; 5K fits a very thorough project
+ * description and keeps the LLM context tight.
+ *
+ * Stored blueprints in `lib/schemas/blueprint.ts` still validate at
+ * `max(12_000)` for backwards compatibility with rows created before
+ * this cap landed — we don't want to retroactively invalidate old data.
+ */
+export const MAX_PROJECT_DESCRIPTION_LENGTH = 5_000;
 
 /** Case-insensitive substring or regex checks (multiline). */
 const SUSPICIOUS_PATTERNS: RegExp[] = [
@@ -40,5 +54,3 @@ export function checkPromptInjection(rawInput: string): PromptInjectionResult {
   }
   return { ok: true, text };
 }
-
-export { MAX_PROJECT_DESCRIPTION_LENGTH };

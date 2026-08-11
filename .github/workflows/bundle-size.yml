@@ -1,0 +1,86 @@
+# Bundle Size Report
+#
+# Builds the Next.js app on every PR and posts a comment with the per-route
+# First Load JS sizes (the same table `next build` prints to stdout). Catches
+# the "added a 200KB library without realizing it" failure mode that
+# audit § 2.9 flagged.
+#
+# This workflow is REPORTING ONLY by design — it surfaces regressions but
+# doesn't fail the PR. Strict cap enforcement (e.g. "fail if First Load JS
+# grows > 50KB") requires a checked-in baseline file, which is fragile and
+# noisy in early product life. Tightening to enforcement is a one-line
+# change once the steady-state First Load JS is known.
+#
+# To inspect bundle composition locally:
+#     npm run analyze
+# Then open .next/analyze/client.html in a browser.
+
+name: Bundle Size Report
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'next.config.ts'
+      - '.github/workflows/bundle-size.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  build-and-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        # Match local install behavior — Phase 4 added @vercel/speed-insights
+        # which has an optional SvelteKit peer that npm strict-resolves against.
+        run: npm ci --legacy-peer-deps
+
+      - name: Build (capture route sizes)
+        id: build
+        env:
+          # CI build needs the public envs to render layouts, but no real
+          # secrets are required for size measurement. Inject the safe ones
+          # if present so the build doesn't fail on missing public keys.
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SENTRY_DSN: ''
+          # Skip Sentry source-map upload — only needed for prod monitoring.
+          SENTRY_AUTH_TOKEN: ''
+        run: |
+          # `next build` prints a route-size table near the end. Capture
+          # everything from the "Route (app)" header to the next blank
+          # block — that's the section to post in the PR comment.
+          npm run build 2>&1 | tee build.log
+          {
+            echo '## Bundle Size Report'
+            echo ''
+            echo 'Per-route First Load JS for this PR (lower is better):'
+            echo ''
+            echo '```'
+            awk '/^Route \(/,/^○|^●|^λ|^ƒ/' build.log | head -200
+            echo '```'
+            echo ''
+            echo '_Inspect chunk composition locally: `npm run analyze`_'
+          } > bundle-report.md
+
+      - name: Comment PR with bundle sizes
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: bundle-size
+          path: bundle-report.md

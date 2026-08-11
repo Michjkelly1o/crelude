@@ -34,9 +34,15 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  
+  --color-caption-light: var(--caption-light);
+  --color-surface-container: var(--surface-container);
+  --color-emphasis-muted: var(--emphasis-muted);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-outline-hover: var(--primary-outline-hover);
+
   /* Charts */
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -60,7 +66,72 @@
   --color-node-output: var(--node-output);
   --color-node-decision: var(--node-decision);
 
-  /* Stone Primitives mapped to utility classes */
+  /* Status */
+  --color-status-success-bg: var(--status-success-bg);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-success-text: var(--status-success-text);
+  --color-status-success-icon: var(--status-success-icon);
+  --color-status-warning-bg: var(--status-warning-bg);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-warning-text: var(--status-warning-text);
+  --color-status-warning-icon: var(--status-warning-icon);
+  --color-status-error-bg: var(--status-error-bg);
+  --color-status-error-border: var(--status-error-border);
+  --color-status-error-text: var(--status-error-text);
+  --color-status-error-icon: var(--status-error-icon);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-info-text: var(--status-info-text);
+  --color-status-info-icon: var(--status-info-icon);
+
+  /* Field error */
+  --color-field-error-border: var(--field-error-border);
+  --color-field-error-border-focus: var(--field-error-border-focus);
+  --color-field-error-ring: var(--field-error-ring);
+  --color-field-error-text: var(--field-error-text);
+  --color-field-error-icon-bg: var(--field-error-icon-bg);
+  --color-field-error-icon-color: var(--field-error-icon-color);
+
+  /* Node badges */
+  --color-node-badge-input-bg: var(--node-badge-input-bg);
+  --color-node-badge-input-border: var(--node-badge-input-border);
+  --color-node-badge-input-text: var(--node-badge-input-text);
+  --color-node-badge-process-bg: var(--node-badge-process-bg);
+  --color-node-badge-process-border: var(--node-badge-process-border);
+  --color-node-badge-process-text: var(--node-badge-process-text);
+  --color-node-badge-output-bg: var(--node-badge-output-bg);
+  --color-node-badge-output-border: var(--node-badge-output-border);
+  --color-node-badge-output-text: var(--node-badge-output-text);
+  --color-node-badge-decision-bg: var(--node-badge-decision-bg);
+  --color-node-badge-decision-border: var(--node-badge-decision-border);
+  --color-node-badge-decision-text: var(--node-badge-decision-text);
+
+  /* Diff / architect note */
+  --color-diff-added-text: var(--diff-added-text);
+  --color-diff-removed-text: var(--diff-removed-text);
+
+  /* Notice */
+  --color-notice-text: var(--notice-text);
+
+  /* Button destructive */
+  --color-btn-destructive-bg: var(--btn-destructive-bg);
+  --color-btn-destructive-bg-hover: var(--btn-destructive-bg-hover);
+  --color-btn-destructive-bg-disabled: var(--btn-destructive-bg-disabled);
+  --color-btn-destructive-text-disabled: var(--btn-destructive-text-disabled);
+  --color-btn-destructive-border: var(--btn-destructive-border);
+  --color-btn-destructive-border-hover: var(--btn-destructive-border-hover);
+  --color-btn-destructive-border-focus: var(--btn-destructive-border-focus);
+  --color-btn-destructive-border-disabled: var(--btn-destructive-border-disabled);
+  --color-btn-destructive-ring-focus: var(--btn-destructive-ring-focus);
+  --color-btn-secondary-destructive-text: var(--btn-secondary-destructive-text);
+
+  /* Verified badge */
+  --color-verified-bg: var(--verified-bg);
+  --color-verified-border: var(--verified-border);
+  --color-verified-text: var(--verified-text);
+  --color-verified-icon: var(--verified-icon);
+
+  /* Stone Primitives */
   --color-stone-25: var(--stone-25);
   --color-stone-50: var(--stone-50);
   --color-stone-100: var(--stone-100);
@@ -72,7 +143,104 @@
   --color-stone-700: var(--stone-700);
   --color-stone-800: var(--stone-800);
   --color-stone-900: var(--stone-900);
+  --color-stone-925: var(--stone-925);
   --color-stone-950: var(--stone-950);
+
+  /* Black / White / Transparent */
+  --color-black: var(--black);
+  --color-white: var(--white);
+  --color-transparent: var(--transparent);
+
+  /* Gray */
+  --color-gray-50: var(--gray-50);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-400: var(--gray-400);
+  --color-gray-500: var(--gray-500);
+  --color-gray-600: var(--gray-600);
+  --color-gray-700: var(--gray-700);
+  --color-gray-800: var(--gray-800);
+  --color-gray-900: var(--gray-900);
+  --color-gray-950: var(--gray-950);
+
+  /* Red */
+  --color-red-50: var(--red-50);
+  --color-red-100: var(--red-100);
+  --color-red-200: var(--red-200);
+  --color-red-300: var(--red-300);
+  --color-red-400: var(--red-400);
+  --color-red-500: var(--red-500);
+  --color-red-600: var(--red-600);
+  --color-red-700: var(--red-700);
+  --color-red-800: var(--red-800);
+  --color-red-900: var(--red-900);
+  --color-red-950: var(--red-950);
+
+  /* Yellow */
+  --color-yellow-50: var(--yellow-50);
+  --color-yellow-100: var(--yellow-100);
+  --color-yellow-200: var(--yellow-200);
+  --color-yellow-300: var(--yellow-300);
+  --color-yellow-400: var(--yellow-400);
+  --color-yellow-500: var(--yellow-500);
+  --color-yellow-600: var(--yellow-600);
+  --color-yellow-700: var(--yellow-700);
+  --color-yellow-800: var(--yellow-800);
+  --color-yellow-900: var(--yellow-900);
+  --color-yellow-950: var(--yellow-950);
+
+  /* Green */
+  --color-green-50: var(--green-50);
+  --color-green-100: var(--green-100);
+  --color-green-200: var(--green-200);
+  --color-green-300: var(--green-300);
+  --color-green-400: var(--green-400);
+  --color-green-500: var(--green-500);
+  --color-green-600: var(--green-600);
+  --color-green-700: var(--green-700);
+  --color-green-800: var(--green-800);
+  --color-green-900: var(--green-900);
+  --color-green-950: var(--green-950);
+
+  /* Blue */
+  --color-blue-50: var(--blue-50);
+  --color-blue-100: var(--blue-100);
+  --color-blue-200: var(--blue-200);
+  --color-blue-300: var(--blue-300);
+  --color-blue-400: var(--blue-400);
+  --color-blue-500: var(--blue-500);
+  --color-blue-600: var(--blue-600);
+  --color-blue-700: var(--blue-700);
+  --color-blue-800: var(--blue-800);
+  --color-blue-900: var(--blue-900);
+  --color-blue-950: var(--blue-950);
+
+  /* Purple */
+  --color-purple-50: var(--purple-50);
+  --color-purple-100: var(--purple-100);
+  --color-purple-200: var(--purple-200);
+  --color-purple-300: var(--purple-300);
+  --color-purple-400: var(--purple-400);
+  --color-purple-500: var(--purple-500);
+  --color-purple-600: var(--purple-600);
+  --color-purple-700: var(--purple-700);
+  --color-purple-800: var(--purple-800);
+  --color-purple-900: var(--purple-900);
+  --color-purple-950: var(--purple-950);
+
+  /* Orange */
+  --color-orange-50: var(--orange-50);
+  --color-orange-100: var(--orange-100);
+  --color-orange-200: var(--orange-200);
+  --color-orange-300: var(--orange-300);
+  --color-orange-400: var(--orange-400);
+  --color-orange-500: var(--orange-500);
+  --color-orange-600: var(--orange-600);
+  --color-orange-700: var(--orange-700);
+  --color-orange-800: var(--orange-800);
+  --color-orange-900: var(--orange-900);
+  --color-orange-950: var(--orange-950);
 
   /* Border radii — use --radius-base from :root / .dark (avoids self-referential var(--radius)) */
   --radius: var(--radius-base);
@@ -89,48 +257,23 @@
   --shadow-featured-icon: 0px 1px 1.5px rgba(0, 0, 0, 0.1), 0px 1px 1px rgba(0, 0, 0, 0.06);
 }
 
-/* ── Light theme (Origin UI) ──────────────────────────────── */
+/* ── Light theme — shadcn semantics match Figma stone scale + caption #6a7282 ── */
 :root {
   --radius-base: 0.625rem;
   --radius: var(--radius-base);
-  --card: #ffffff;
-  --ring: #d4d4d8;
-  --input: #d4d4d8;
-  --muted: #f4f4f5;
-  --accent: #f4f4f5;
-  --border: #e4e4e7;
-  --chart-1: #ea580c;
-  --chart-2: #0d9488;
-  --chart-3: #164e63;
-  --chart-4: #fbbf24;
-  --chart-5: #f59e0b;
-  --popover: #ffffff;
-  --primary: #18181b;
-  --sidebar: #fafafa;
+
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-  --secondary: #f4f4f5;
-  --background: #ffffff;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --foreground: #0a0a0a;
-  --destructive: #ef4444;
-  --sidebar-ring: #d4d4d8;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-border: #e4e4e7;
-  --card-foreground: #0a0a0a;
-  --sidebar-primary: #18181b;
-  --muted-foreground: #71717a;
-  --accent-foreground: #18181b;
-  --popover-foreground: #0a0a0a;
-  --primary-foreground: #fafafa;
-  --sidebar-foreground: #0a0a0a;
-  --secondary-foreground: #18181b;
-  --destructive-foreground: #ef4444;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-primary-foreground: #fafafa;
-  --dotbackground: #d7d7d7;
 
-  /* Stone Primitives */
+  /* ── Primitive palette — single source of truth; ALL hex lives here ── */
+
+  /* Black / White / Transparent */
+  --black: #000000;
+  --white: #ffffff;
+  --transparent: #ffffff00;
+
+  /* Stone */
   --stone-25: #fbfbf9;
   --stone-50: #f6f6f4;
   --stone-100: #f4f4f1;
@@ -142,56 +285,471 @@
   --stone-700: #44403b;
   --stone-800: #292524;
   --stone-900: #1c1917;
+  --stone-925: #161412;
   --stone-950: #0c0a09;
+
+  /* Gray */
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5dc;
+  --gray-400: #99a1af;
+  --gray-500: #6a7282;
+  --gray-600: #4a5565;
+  --gray-700: #364153;
+  --gray-800: #1e2939;
+  --gray-900: #101828;
+  --gray-950: #030712;
+
+  /* Red */
+  --red-50: #fef2f2;
+  --red-100: #ffe2e2;
+  --red-200: #ffc9c9;
+  --red-300: #ffa2a2;
+  --red-400: #ff6467;
+  --red-500: #fb2c36;
+  --red-600: #e7000b;
+  --red-700: #c10007;
+  --red-800: #9f0712;
+  --red-900: #82181a;
+  --red-950: #460809;
+
+  /* Yellow */
+  --yellow-50: #fefce8;
+  --yellow-100: #fef9c2;
+  --yellow-200: #fff085;
+  --yellow-300: #ffdf20;
+  --yellow-400: #fcc800;
+  --yellow-500: #efb100;
+  --yellow-600: #d08700;
+  --yellow-700: #a65f00;
+  --yellow-800: #894b00;
+  --yellow-900: #733e0a;
+  --yellow-950: #432004;
+
+  /* Green */
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-200: #b9f8cf;
+  --green-300: #7bf1a8;
+  --green-400: #05df72;
+  --green-500: #00c951;
+  --green-600: #00a63e;
+  --green-700: #008236;
+  --green-800: #016630;
+  --green-900: #0d542b;
+  --green-950: #052e16;
+
+  /* Blue */
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bedbff;
+  --blue-300: #8ec5ff;
+  --blue-400: #51a2ff;
+  --blue-500: #2b7fff;
+  --blue-600: #155dfc;
+  --blue-700: #1447e6;
+  --blue-800: #193cb8;
+  --blue-900: #1c398e;
+  --blue-950: #162456;
+
+  /* Purple */
+  --purple-50: #faf5ff;
+  --purple-100: #f3e8ff;
+  --purple-200: #e9d4ff;
+  --purple-300: #dab2ff;
+  --purple-400: #c27aff;
+  --purple-500: #ad46ff;
+  --purple-600: #9810fa;
+  --purple-700: #8200db;
+  --purple-800: #6e11b0;
+  --purple-900: #59168b;
+  --purple-950: #3c0366;
+
+  /* Orange */
+  --orange-50: #fff7ed;
+  --orange-100: #ffedd4;
+  --orange-200: #ffd6a8;
+  --orange-300: #ffb86a;
+  --orange-400: #ff8904;
+  --orange-500: #ff6900;
+  --orange-600: #f54a00;
+  --orange-700: #ca3500;
+  --orange-800: #9f2d00;
+  --orange-900: #7e2a0c;
+  --orange-950: #441306;
+
+  /* ── Semantic tokens ── */
+  --background: var(--stone-25);
+  --foreground: var(--stone-800);
+  --card: var(--white);
+  --card-foreground: var(--stone-800);
+  --popover: var(--white);
+  --popover-foreground: var(--stone-800);
+  --primary: var(--stone-800);
+  --primary-foreground: var(--white);
+  --secondary: var(--stone-50);
+  --secondary-foreground: var(--stone-800);
+  --muted: var(--stone-100);
+  --muted-foreground: var(--gray-500);
+  --accent: var(--stone-50);
+  --accent-foreground: var(--stone-800);
+  --destructive: var(--red-500);
+  --destructive-foreground: var(--white);
+  --border: var(--stone-200);
+  --border-subtle: var(--stone-100);
+  --input: var(--stone-300);
+  --ring: var(--stone-300);
+
+  /*
+   * caption-light was `--gray-400` (#99a1af) — that's ~2.6:1 contrast on
+   * white, well under WCAG AA's 4.5:1 for normal text. Bumped one scale
+   * step to `--gray-500` (#6a7282) which lands at ~4.8:1 on white. The
+   * visual difference at body sizes is minor; the WCAG fail was not.
+   */
+  --caption-light: var(--gray-500);
+  --emphasis-muted: var(--gray-600);
+  --primary-hover: var(--stone-900);
+  --primary-outline-hover: var(--stone-700);
+
+  --chart-1: var(--orange-600);
+  --chart-2: var(--green-600);
+  --chart-3: var(--blue-900);
+  --chart-4: var(--yellow-400);
+  --chart-5: var(--yellow-500);
+
+  --sidebar: var(--white);
+  --sidebar-foreground: var(--stone-800);
+  --sidebar-primary: var(--stone-900);
+  --sidebar-primary-foreground: var(--white);
+  --sidebar-accent: var(--stone-50);
+  --sidebar-accent-foreground: var(--stone-800);
+  --sidebar-border: var(--stone-100);
+  --sidebar-ring: var(--stone-300);
+
+  --dotbackground: var(--stone-300);
+  --surface-container: var(--muted);
+  /* container shells = muted in light mode */
+
+  /* Darkest ink — semantic alias for gradients (maps to primitive stone-950) */
+  --surface-void: var(--stone-950);
+
+  /* Workflow node colors */
+  --node-input: var(--blue-500);
+  --node-process: var(--green-500);
+  --node-output: var(--yellow-500);
+  --node-decision: var(--purple-500);
+
+  /* ── Status semantic tokens ── */
+  /* Success */
+  --status-success-bg: var(--green-50);
+  --status-success-border: var(--green-200);
+  --status-success-text: var(--green-700);
+  --status-success-icon: var(--green-800);
+  /* Warning */
+  --status-warning-bg: var(--yellow-50);
+  --status-warning-border: var(--yellow-200);
+  --status-warning-text: var(--yellow-700);
+  --status-warning-icon: var(--yellow-700);
+  /* Error */
+  --status-error-bg: var(--red-50);
+  --status-error-border: var(--red-200);
+  --status-error-text: var(--red-700);
+  --status-error-icon: var(--red-800);
+  /* Info (neutral — uses foreground) */
+  --status-info-bg: var(--stone-50);
+  --status-info-border: var(--stone-200);
+  --status-info-text: var(--stone-800);
+  --status-info-icon: var(--stone-800);
+
+  /* ── Destructive field tokens ── */
+  --field-error-border: var(--red-300);
+  --field-error-border-focus: var(--red-300);
+  --field-error-ring: var(--red-100);
+  --field-error-text: var(--red-700);
+  --field-error-icon-bg: var(--red-50);
+  --field-error-icon-color: var(--red-600);
+
+  /* ── Node badge semantic tokens ── */
+  /* input node badge */
+  --node-badge-input-bg: var(--green-50);
+  --node-badge-input-border: var(--green-200);
+  --node-badge-input-text: var(--green-700);
+  /* process/default node badge */
+  --node-badge-process-bg: var(--yellow-50);
+  --node-badge-process-border: var(--yellow-200);
+  --node-badge-process-text: var(--yellow-700);
+  /* output node badge */
+  --node-badge-output-bg: var(--blue-50);
+  --node-badge-output-border: var(--blue-200);
+  --node-badge-output-text: var(--blue-700);
+  /* decision node badge */
+  --node-badge-decision-bg: var(--purple-50);
+  --node-badge-decision-border: var(--purple-200);
+  --node-badge-decision-text: var(--purple-700);
+
+  /* ── Architect-note diff tokens ── */
+  --diff-added-text: var(--green-800);
+  --diff-removed-text: var(--red-800);
+
+  /* ── Blind spot / notice tokens ── */
+  --notice-text: var(--yellow-700);
+
+  /* ── Button destructive tokens ── */
+  --btn-destructive-bg: var(--red-700);
+  --btn-destructive-bg-hover: var(--red-800);
+  --btn-destructive-bg-disabled: var(--red-50);
+  --btn-destructive-text-disabled: var(--red-300);
+  --btn-destructive-border: var(--red-700);
+  --btn-destructive-border-hover: var(--red-800);
+  --btn-destructive-border-focus: var(--red-300);
+  --btn-destructive-border-disabled: var(--red-100);
+  --btn-destructive-ring-focus: var(--red-200);
+  --btn-secondary-destructive-text: var(--red-700);
+
+  /* ── Profile verified badge ── */
+  --verified-bg: var(--green-50);
+  --verified-border: var(--green-200);
+  --verified-text: var(--green-700);
+  --verified-icon: var(--green-700);
 }
 
-/* ── Dark theme (Origin UI) ───────────────────────────────── */
+/* ── Dark theme — stone primitive mirror of light mode ──────── */
+/*
+ * Mapping logic (light → dark):
+ *   bg shell   stone-25  (#fbfbf9) → stone-950 (#0c0a09)   [deepest bg)
+ *   card/pop   white     (#ffffff) → stone-900 (#1c1917)   [elevated surface)
+ *   foreground stone-800 (#292524) → stone-50  (#f6f6f4)   [body copy)
+ *   primary    stone-800 (#292524) → stone-100 (#f4f4f1)   [primary action bg)
+ *   primary-fg white     (#ffffff) → stone-900 (#1c1917)   [ink on primary btn)
+ *   secondary  stone-50  (#f6f6f4) → stone-800 (#292524)   [subtle bg)
+ *   sec-fg     stone-800 (#292524) → stone-50  (#f6f6f4)
+ *   muted      stone-100 (#f4f4f1) → stone-800 (#292524)   [muted bg)
+ *   muted-fg   gray-500  (#6a7282) → stone-400 (#a6a09b)   [caption/idle)
+ *   accent     stone-50  (#f6f6f4) → stone-800 (#292524)   [hover/active bg)
+ *   accent-fg  stone-800 (#292524) → stone-50  (#f6f6f4)
+ *   border     stone-200 (#e7e5e4) → stone-700 (#44403b)   [default divider)
+ *   border-sub stone-100 (#f4f4f1) → stone-800 (#292524)   [subtle divider)
+ *   input      stone-300 (#d6d3d1) → stone-600 (#57534d)   [form field stroke)
+ *   ring       stone-300 (#d6d3d1) → stone-600 (#57534d)   [focus ring)
+ *   sidebar    white     (#ffffff) → stone-900 (#1c1917)   [sidebar panel)
+ *   sidebar-fg stone-800 (#292524) → stone-100 (#f4f4f1)
+ *   sid-prim   stone-900 (#1c1917) → stone-50  (#f6f6f4)   [active nav item)
+ *   sid-pri-fg white     (#ffffff) → stone-950 (#0c0a09)
+ *   sid-accent stone-50  (#f6f6f4) → stone-800 (#292524)
+ *   sid-acc-fg stone-800 (#292524) → stone-100 (#f4f4f1)
+ *   sid-border stone-100 (#f4f4f1) → stone-800 (#292524)
+ *   sid-ring   stone-300 (#d6d3d1) → stone-600 (#57534d)
+ *   caption-lt gray-400  (#99a1af) → stone-500 (#79716b)   [lightest label)
+ *   emphasis   gray-600  (#535862) → stone-300 (#d6d3d1)   [strong muted)
+ *   pri-hover  stone-900 (#1c1917) → stone-50  (#f6f6f4)
+ *   pri-ol-hov stone-700 (#44403b) → stone-400 (#a6a09b)
+ *   surface-void stone-950 (#0c0a09) → stone-25 (#fbfbf9)  [inverted surface)
+ *   dotbg      stone-300 (#d6d3d1) → stone-700 (#44403b)   [canvas dot grid)
+ *   destructive same red family — identical to light (stays legible)
+ *   charts     shift to lighter/brighter variants for dark canvas
+ */
 .dark {
   --radius-base: 0.625rem;
   --radius: var(--radius-base);
-  --card: #0a0a0a;
-  --ring: #52525b;
-  --input: #27272a;
-  --muted: #18181b;
-  --accent: #18181b;
-  --border: #27272a;
-  --chart-1: #1d4ed8;
-  --chart-2: #10b981;
-  --chart-3: #f59e0b;
-  --chart-4: #8b5cf6;
-  --chart-5: #f43f5e;
-  --popover: #0a0a0a;
-  --primary: #fafafa;
-  --sidebar: #171717;
+
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-  --secondary: #27272a;
-  --background: #0a0a0a;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --foreground: #fafafa;
-  /* Destructive: same red family as light mode so text + solid buttons stay legible */
-  --destructive: #ef4444;
-  --sidebar-ring: #52525b;
-  --sidebar-accent: #262626;
-  --sidebar-border: #27272a;
-  --card-foreground: #fafafa;
-  --sidebar-primary: #1d4ed8;
-  --muted-foreground: #a1a1aa;
-  --accent-foreground: #fafafa;
-  --popover-foreground: #fafafa;
-  --primary-foreground: #18181b;
-  --sidebar-foreground: #fafafa;
-  --secondary-foreground: #fafafa;
-  --destructive-foreground: #fafafa;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-primary-foreground: #fafafa;
-  --dotbackground: #373737;
+
+  /* ── Core surface / text ── */
+  --background: var(--stone-950);
+  /* shell bg  ← stone-25  */
+  --foreground: var(--stone-50);
+  /* body copy ← stone-800 */
+
+  /* ── Card / popover ── */
+  --card: var(--stone-900);
+  /* elevated  ← white     */
+  --card-foreground: var(--stone-50);
+  /* ink on card ← stone-800 */
+  --popover: var(--stone-900);
+  /* ← white   */
+  --popover-foreground: var(--stone-50);
+  /* ← stone-800 */
+
+  /* ── Primary action ── */
+  --primary: var(--stone-100);
+  /* btn bg    ← stone-800 */
+  --primary-foreground: var(--stone-900);
+  /* btn label ← white     */
+  --primary-hover: var(--stone-50);
+  /* hover     ← stone-900 */
+  --primary-outline-hover: var(--stone-400);
+  /* outline hv ← stone-700 */
+
+  /* ── Secondary ── */
+  --secondary: var(--stone-800);
+  /* subtle bg ← stone-50  */
+  --secondary-foreground: var(--stone-50);
+  /* ← stone-800 */
+
+  /* ── Muted ── */
+  --muted: var(--stone-800);
+  /* muted bg  ← stone-100 */
+  --muted-foreground: var(--stone-400);
+  /* captions  ← #6a7282  */
+
+  /* ── Accent ── */
+  --accent: var(--stone-800);
+  /* hover bg  ← stone-50  */
+  --accent-foreground: var(--stone-50);
+  /* ← stone-800 */
+
+  /* ── Destructive (dark mode — bumped one shade lighter than the
+        light-mode red-500 baseline so the delete/trash text + icon
+        carry enough contrast against the dark surface; red-500 was
+        too muddy on dark backgrounds, red-400 reads as a clear
+        warning hue without going neon). ── */
+  --destructive: var(--red-400);
+  --destructive-foreground: var(--white);
+
+  /* ── Borders / inputs ── */
+  --border: var(--stone-700);
+  /* divider   ← stone-200 */
+  --border-subtle: var(--stone-800);
+  /* subtle    ← stone-100 */
+  --input: var(--stone-600);
+  /* field stroke ← stone-300 */
+  --ring: var(--stone-600);
+  /* focus ring   ← stone-300 */
+
+  /* ── Caption / emphasis helpers ── */
+  /*
+   * Dark caption-light was `--stone-500` (#79716b) — ~4.2:1 on the
+   * stone-950 background, borderline under WCAG AA. Bumped to stone-400
+   * (#a6a09b) which clears 8:1 with no ambiguity. Same hierarchy as
+   * --muted-foreground in dark mode, intentionally — the caption /
+   * muted-foreground distinction is light-only.
+   */
+  --caption-light: var(--stone-400);
+  --emphasis-muted: var(--stone-300);
+  /* strong muted   ← #535862 */
+
+  /* ── Charts — brighter variants for dark canvas ── */
+  --chart-1: var(--orange-600);
+  --chart-2: var(--green-600);
+  --chart-3: var(--yellow-400);
+  --chart-4: var(--purple-500);
+  --chart-5: var(--yellow-500);
+
+  /* ── Sidebar ── */
+  --sidebar: var(--stone-900);
+  /* panel      ← white      */
+  --sidebar-foreground: var(--stone-100);
+  /* nav labels ← stone-800  */
+  --sidebar-primary: var(--stone-50);
+  /* active nav ← stone-900  */
+  --sidebar-primary-foreground: var(--stone-950);
+  /* ink on act ← white      */
+  --sidebar-accent: var(--stone-800);
+  /* hover bg   ← stone-50   */
+  --sidebar-accent-foreground: var(--stone-100);
+  /* hover lbl  ← stone-800  */
+  --sidebar-border: var(--stone-800);
+  /* divider    ← stone-100  */
+  --sidebar-ring: var(--stone-600);
+  /* focus ring ← stone-300  */
+
+  /* ── Canvas / misc ── */
+  --dotbackground: var(--stone-800);
+  /* dot grid   ← stone-300 */
+  --surface-void: var(--stone-25);
+  /* inverted   ← stone-950 */
+  --surface-container: var(--stone-925);
+  /* container shells ← stone-900 (tabs, cards, nodes — not sidebar) */
+
+  /* ── Status semantic tokens (dark mirror) ── */
+  /* Success — text + icon shifted ONE step lighter than the
+     pre-existing dark mirror so they read as clear semantic tints
+     against the dark background (green-600 was muddy; green-500
+     reads as a true positive hue without going neon). bg + border
+     unchanged so the card shell still feels tinted, not loud. */
+  --status-success-bg: var(--green-950);
+  --status-success-border: var(--green-800);
+  --status-success-text: var(--green-500);
+  --status-success-icon: var(--green-500);
+  /* Warning — same one-step bump (yellow-600 → yellow-500) for the
+     same legibility reason. */
+  --status-warning-bg: var(--yellow-950);
+  --status-warning-border: var(--yellow-800);
+  --status-warning-text: var(--yellow-500);
+  --status-warning-icon: var(--yellow-500);
+  /* Error */
+  --status-error-bg: var(--red-950);
+  --status-error-border: var(--red-800);
+  --status-error-text: var(--red-600);
+  --status-error-icon: var(--red-600);
+  /* Info */
+  --status-info-bg: var(--stone-800);
+  --status-info-border: var(--stone-700);
+  --status-info-text: var(--stone-200);
+  --status-info-icon: var(--stone-200);
+
+  /* ── Destructive field tokens (dark) ── */
+  --field-error-border: var(--red-700);
+  --field-error-border-focus: var(--red-700);
+  --field-error-ring: var(--red-950);
+  --field-error-text: var(--red-300);
+  --field-error-icon-bg: var(--red-950);
+  --field-error-icon-color: var(--red-400);
+
+  /* ── Node badge tokens (dark — glassy tint) ── */
+  --node-badge-input-bg: color-mix(in srgb, var(--green-950) 60%, transparent);
+  --node-badge-input-border: var(--green-800);
+  --node-badge-input-text: var(--green-300);
+  --node-badge-process-bg: color-mix(in srgb, var(--yellow-950) 60%, transparent);
+  --node-badge-process-border: var(--yellow-800);
+  --node-badge-process-text: var(--yellow-300);
+  --node-badge-output-bg: color-mix(in srgb, var(--blue-950) 60%, transparent);
+  --node-badge-output-border: var(--blue-800);
+  --node-badge-output-text: var(--blue-300);
+  --node-badge-decision-bg: color-mix(in srgb, var(--purple-950) 60%, transparent);
+  --node-badge-decision-border: var(--purple-800);
+  --node-badge-decision-text: var(--purple-300);
+
+  /* ── Architect-note diff tokens (dark) ── */
+  --diff-added-text: var(--green-400);
+  --diff-removed-text: var(--red-400);
+
+  /* ── Blind spot / notice tokens (dark) ── */
+  --notice-text: var(--yellow-600);
+
+  /* ── Button destructive tokens (dark) ── */
+  --btn-destructive-bg: var(--red-700);
+  --btn-destructive-bg-hover: var(--red-600);
+  --btn-destructive-bg-disabled: var(--red-950);
+  --btn-destructive-text-disabled: var(--red-800);
+  --btn-destructive-border: var(--red-700);
+  --btn-destructive-border-hover: var(--red-600);
+  --btn-destructive-border-focus: var(--red-500);
+  --btn-destructive-border-disabled: var(--red-900);
+  --btn-destructive-ring-focus: var(--red-900);
+  --btn-secondary-destructive-text: var(--red-400);
+
+  /* ── Profile verified badge (dark) ── */
+  --verified-bg: color-mix(in srgb, var(--green-950) 60%, transparent);
+  --verified-border: var(--green-800);
+  --verified-text: var(--green-300);
+  --verified-icon: var(--green-300);
+
+  /* ── Shadows — flatten / invert for dark surfaces ── */
+  /* Light mode shadows use rgba(0,0,0,0.05–0.1) which create a bright rim on dark cards.
+     Dark mode uses very subtle highlights (top edge) + deeper ambient instead. */
+  --shadow-card: 0px 1px 0px 0px rgba(255, 255, 255, 0.04), 0px 2px 6px 0px rgba(0, 0, 0, 0.4);
+  --shadow-dropdown: 0px 1px 0px 0px rgba(255, 255, 255, 0.05), 0px 4px 16px 0px rgba(0, 0, 0, 0.5);
+  --shadow-featured-icon: 0px 1px 0px 0px rgba(255, 255, 255, 0.06), 0px 1px 3px 0px rgba(0, 0, 0, 0.4);
 }
 
 /* Workflow diagram: edges/labels follow theme (used in WorkflowDiagram inline styles) */
 .workflow-canvas {
   /* Flow + dependency lines — Figma Architect node lines (dashed stone) */
-  --workflow-handle-bg: #ffffff;
+  --workflow-handle-bg: var(--card);
   --workflow-handle-border: var(--stone-200);
   --workflow-handle-dot: var(--stone-400);
   --workflow-edge: var(--stone-400);
@@ -203,7 +761,7 @@
 
   /* 2. The correct way to remove the lighter dark mode background box */
   --xy-background-color: transparent;
-  
+
   /* 3. React Flow Zoom Control overrides */
   --xy-controls-button-background-color: var(--card);
   --xy-controls-button-background-color-hover: var(--muted);
@@ -217,6 +775,156 @@
   --workflow-handle-bg: var(--stone-950);
   --workflow-handle-border: var(--stone-600);
   --workflow-handle-dot: var(--stone-500);
+  --xy-controls-box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Dark mode shadow overrides ─────────────────────────────
+   All inline Tailwind arbitrary shadows are replaced with near-invisible
+   depth cues — no white rim, no large spread, just enough to feel elevated. */
+
+/* Cards / panels: 10px ambient → subtle 2px depth */
+.dark [class*="shadow-[0px_1px_10px"] {
+  box-shadow: 0px 1px 12px 2px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Input box shadows → none */
+.dark [class*="shadow-[0px_1px_2px"] {
+  box-shadow: none !important;
+}
+
+/* Feature icon drop shadows → very subtle */
+.dark [class*="drop-shadow-[0px_1px_5px"] {
+  filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.35)) !important;
+}
+
+/* Alert banner float shadow → subtle ambient */
+.dark [class*="shadow-[0px_10px_60px"] {
+  box-shadow: 0px 4px 32px 4px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ── Button ::after inset highlight fix ───────────────────────
+   Light mode uses a bright white inset (rgba(255,255,255,0.25–0.9)) to
+   simulate a beveled pill surface. On dark backgrounds this creates a
+   harsh glowing-orb effect (see screenshot).
+   Fix: completely zero-out the white inset; keep only a very faint
+   bottom shadow for depth. We use high-specificity selectors to beat
+   Tailwind's group-hover generated rules. */
+.dark [data-slot="button"]>span::after,
+.dark [data-slot="button"]:hover>span::after,
+.dark [data-slot="button"]:focus-visible>span::after,
+.dark [data-slot="button"][data-pressed]>span::after {
+  box-shadow: inset 0px -1px 1px 0px rgba(0, 0, 0, 0.35) !important;
+}
+
+.dark [data-slot="button"]:disabled>span::after,
+.dark [data-slot="button"][data-disabled]>span::after {
+  box-shadow: none !important;
+}
+
+/* ── Tabs: inactive + hover state shadow fix ──────────────────
+   Inactive tabs have hover:shadow-[...] which in dark mode creates
+   a visible bright rim. Suppress all shadow on non-active tab buttons. */
+.dark button:not([class*="bg-card"])[class*="shadow-none"],
+.dark button:not([class*="bg-card"]):hover {
+  box-shadow: none !important;
+}
+
+/* React Flow controls panel */
+.dark .react-flow__controls {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Flowing edge animation — dashed line drifts from source toward target.
+   Applied via the .workflow-edge-animated class (see WorkflowDiagram.tsx).
+   `prefers-reduced-motion` users see a static dash. */
+@keyframes workflow-edge-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.workflow-canvas .react-flow__edge.workflow-edge-animated .react-flow__edge-path {
+  animation: workflow-edge-flow 1.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-canvas .react-flow__edge.workflow-edge-animated .react-flow__edge-path {
+    animation: none;
+  }
+}
+
+/* Flowing orange gradient — used by the daily generation Progress bar
+   in SidebarProfile to signal "you have capacity" with a sense of
+   liveness. The gradient is 200% wide and the background-position
+   drifts so a subtle "shimmer" reads as the bar being active.
+   `prefers-reduced-motion` freezes the position at 0 so the gradient
+   is still visible (color is informational) but doesn't move.
+
+   Wrapped in `@layer components` so Tailwind's `@layer utilities`
+   (which loads AFTER components in the cascade) can override us when
+   the warning/empty states apply `bg-amber-500` / `bg-destructive` +
+   `bg-none` + `animate-none`. Without the layer wrap, this class
+   would beat utilities on cascade order regardless of className
+   string order — and a maxed-out user would see "shimmer orange"
+   instead of "red destructive" when they hit zero remaining. */
+@keyframes flow-orange-x {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@layer components {
+  .bg-flow-orange {
+    background-image: linear-gradient(90deg,
+        var(--orange-300, #fb923c) 0%,
+        var(--orange-400, #f97316) 35%,
+        var(--orange-500, #ea580c) 50%,
+        var(--orange-400, #f97316) 65%,
+        var(--orange-300, #fb923c) 100%);
+    background-size: 200% 100%;
+    animation: flow-orange-x 3s linear infinite;
+  }
+
+  /* Dark mode — shifts one step deeper across the stops (300→400,
+     400→500, 500→600) so the gradient stays vivid against the dark
+     `bg-muted` track instead of washing out. Same animation, same
+     cadence, just the palette adjusts to the theme. The `.dark`
+     ancestor selector matches the rest of the app's dark scheme
+     (set by next-themes on `<html class="dark">`). */
+  .dark .bg-flow-orange {
+    background-image: linear-gradient(90deg,
+        var(--orange-400, #fb923c) 0%,
+        var(--orange-500, #f97316) 35%,
+        var(--orange-600, #ea580c) 50%,
+        var(--orange-500, #f97316) 65%,
+        var(--orange-400, #fb923c) 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-flow-orange {
+    animation: none;
+  }
+}
+
+
+
+/* ── Scrollbar hide utility ────────────────────────────────────
+   Hides the scrollbar track/thumb while keeping scroll behaviour. */
+.scrollbar-hide {
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE / Edge */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+  /* Chrome / Safari */
 }
 
 /* Handles: RF defaults are tiny, low-contrast circles — force Figma-style pucks */
@@ -240,6 +948,17 @@
 .workflow-canvas .react-flow__node:focus-visible,
 .workflow-canvas .react-flow__node:focus-within {
   outline: none !important;
+}
+
+/* Accessibility: keyboard-only focus ring for n8n-clickable primary nodes.
+   The inner WorkflowBaseNode sets `data-n8n-clickable="true"` when its
+   primary has an n8n dependency; we promote that to a focus ring on the
+   React Flow node WRAPPER (the focusable element) using :has(). Mouse
+   users never see this — :focus-visible only fires on keyboard activation. */
+.workflow-canvas .react-flow__node:focus-visible:has([data-n8n-clickable='true']) {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 4px;
+  border-radius: 24px;
 }
 
 .workflow-canvas .react-flow__node-input,
@@ -283,13 +1002,26 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
     font-size: var(--text-base);
   }
+
   html {
     @apply font-sans;
+    /* Disable the browser's swipe-to-go-back/forward gesture (Mac trackpad,
+       touchpads). Applied to both axes so vertical wheel scrolling at the
+       top/bottom also can't trigger a "pull-to-refresh" style gesture, and
+       to both html + body since different browsers respect it at different
+       levels. The infinite canvas additionally `preventDefault`s wheel
+       events so any horizontal scroll there is pure pan, not navigation. */
+    overscroll-behavior: none;
+  }
+
+  body {
+    overscroll-behavior: none;
   }
 }
 
@@ -302,26 +1034,28 @@
   /* Skeleton pulse animation */
   .skeleton-pulse {
     animation: skeletonPulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    background: linear-gradient(
-      90deg,
-      #e4e4e7 0%,
-      #f4f4f5 50%,
-      #e4e4e7 100%
-    );
+    background: linear-gradient(90deg,
+        var(--stone-200) 0%,
+        var(--stone-100) 50%,
+        var(--stone-200) 100%);
     background-size: 200% 100%;
   }
+
   .dark .skeleton-pulse {
-    background: linear-gradient(
-      90deg,
-      #27272a 0%,
-      #3f3f46 50%,
-      #27272a 100%
-    );
+    background: linear-gradient(90deg,
+        var(--stone-800) 0%,
+        var(--stone-700) 50%,
+        var(--stone-800) 100%);
   }
 
   @keyframes skeletonPulse {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+    0% {
+      background-position: 200% 0;
+    }
+
+    100% {
+      background-position: -200% 0;
+    }
   }
 
   /* Fade in from below */
@@ -334,6 +1068,7 @@
       opacity: 0;
       transform: translateY(8px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -350,10 +1085,41 @@
       opacity: 0;
       transform: translateX(-8px);
     }
+
     to {
       opacity: 1;
       transform: translateX(0);
     }
+  }
+}
+
+/*
+ * Global reduced-motion guard.
+ *
+ * Users who set "Reduce motion" at the OS level (macOS Accessibility,
+ * iOS Accessibility → Motion, Windows Animations off) expect EVERY
+ * animation in the app to either disappear or end in ~10ms. This block
+ * covers the broad fallback (all CSS animations + transitions get the
+ * 10ms / 0.01ms cut); individual animations above that already had
+ * their own per-rule reduced-motion handling (workflow-edge-flow) keep
+ * theirs and just inherit this as a backstop.
+ *
+ * Two specific call-outs:
+ *  - `scroll-behavior: auto` cancels smooth-scroll, which can cause
+ *    motion sickness when a skip-link target is far down the page.
+ *  - The `forwards` fill-mode on .fade-in / .slide-in keeps the
+ *    end-state visible — we DON'T want elements to disappear, just
+ *    appear without animating in.
+ */
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -376,22 +1142,22 @@
   background: var(--card);
 }
 
-.dark .react-flow__controls {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
-}
 
 /* ── Scrollbar styling ───────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--input);
   border-radius: 999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted-foreground);
 }
@@ -417,4 +1183,26 @@
   --text-6xl: 3.5rem;
   --text-hero: 3.5rem;
   --text-prose: 0.8125rem;
+}
+
+/* ── Dark mode button ::after override — must be LAST in file ──────────────
+   Tailwind generates group-hover pseudo-element utilities inside @layer utilities.
+   Plain CSS outside any @layer appended here wins the cascade unconditionally.
+   This kills the bright white glowing-orb effect seen in dark mode screenshots.
+   ─────────────────────────────────────────────────────────────────────────── */
+.dark [data-slot="button"]>span::after {
+  box-shadow: inset 0px -1px 1px 0px rgba(0, 0, 0, 0.3) !important;
+}
+
+.dark [data-slot="button"]:hover>span::after {
+  box-shadow: inset 0px -1px 1px 0px rgba(0, 0, 0, 0.2) !important;
+}
+
+.dark [data-slot="button"]:focus-visible>span::after {
+  box-shadow: inset 0px -1px 1px 0px rgba(0, 0, 0, 0.3) !important;
+}
+
+.dark [data-slot="button"]:disabled>span::after,
+.dark [data-slot="button"][data-disabled]>span::after {
+  box-shadow: none !important;
 }

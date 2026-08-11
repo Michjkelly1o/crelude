@@ -1,66 +1,107 @@
-# tech-architect-blueprint
+# Crelude
 
-SaaS **Tech Blueprint Architect** — Next.js app that generates architecture blueprints (stack, workflow diagram, financial forecast) via a split OpenAI pipeline.
+> Turn a plain-English app idea into a complete technical blueprint — recommended
+> tech stack, an interactive workflow diagram, a database schema, a cost forecast,
+> and step-by-step prompts you can paste into an AI coding tool.
 
-**Maintainers:** catalog, prompts, few-shot docs, schemas, and guardrails are documented in [`docs/MAINTAINER_GUIDE.md`](docs/MAINTAINER_GUIDE.md).
+Crelude is an AI "tech co-founder" for solo developers and indie hackers. You
+describe what you want to build; it plans the *how*.
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+---
 
-## Getting Started
+## Features
 
-First, run the development server:
+| Feature | What it does |
+|---|---|
+| **Instant blueprints** | Any idea → a full tech plan in under a minute (via a split Step A/B/C LLM pipeline). |
+| **Visual workflow** | An interactive node graph of your app (React Flow + ELK layout). |
+| **Database schema** | Generate ready-to-use SQL / Prisma (or NoSQL) for your app. |
+| **AI coding prompts** | A sequenced build plan to paste into Cursor / Claude Code. |
+| **n8n automation scaffolds** | Importable n8n workflow JSON for the automation steps. |
+| **Tool alternatives** | Trade-off comparisons for any tool in the stack. |
+| **Cost forecast** | Estimated build + running costs per tool. |
+| **Templates** | Ready-made blueprints for common app types. |
+| **Export & share** | PDF export, diagram PNG, and public share links. |
+| **Help Center** | Built-in guides (Sanity CMS, optional). |
 
+---
+
+## Tech stack
+
+- **Framework:** Next.js (App Router) · React · TypeScript
+- **Auth:** Clerk
+- **Database:** Supabase (Postgres)
+- **AI:** OpenAI (default: `gpt-4o-mini`; n8n + AI-prompts use `gpt-4.1-mini`)
+- **Diagrams:** React Flow + ELK · **PDF:** react-pdf · **UI:** Tailwind CSS + framer-motion
+- **Optional:** Sanity (Help Center CMS) · Sentry (error monitoring)
+
+---
+
+## Getting started
+
+### Prerequisites
+- **Node.js 20+**
+- Accounts (free tiers work): **Clerk**, **Supabase**, **OpenAI** (required). **Sanity** + **Sentry** are optional.
+
+### 1. Install
+```bash
+git clone <your-repo-url>
+cd crelude
+npm install
+```
+
+### 2. Configure environment
+```bash
+cp .env.example .env.local
+```
+Open `.env.local` and fill in the values. Every variable is documented in
+`.env.example` (which are required vs optional, and where to get each key).
+`.env.local` is gitignored — your keys never get committed.
+
+### 3. Set up the database (Supabase)
+In your Supabase project's **SQL editor**, run the files in [`supabase/`](supabase/) in this order:
+1. `schema.sql` — core tables
+2. `migration_public_share.sql` — public blueprint sharing
+3. `migration_article_feedback.sql` — Help Center feedback
+4. `migration_rate_limits.sql` — cross-instance rate limiting
+
+### 4. Run it
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Open **http://localhost:3000**.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm start` | Run the production build |
+| `npm test` | Run the test suite (Vitest) |
+| `npm run lint` | Lint |
 
-## Learn More
+*(`predev`/`prebuild` auto-regenerate the client-side catalog from the source catalog.)*
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment (Vercel)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push this repo to GitHub.
+2. Import it in **Vercel** → New Project.
+3. Add **every** environment variable from `.env.example` in the Vercel project settings
+   (use your **production** Clerk keys).
+4. Make sure the Supabase SQL from *Getting started · step 3* has been run on your project.
+5. Deploy.
 
-## Deploy on Vercel
+> Note: the app reads Supabase on every action, and the free Supabase tier pauses
+> after ~7 days of zero activity — restore it from the Supabase dashboard if that
+> ever happens.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## License
 
-## GitHub and Vercel (this repo)
-
-**Prerequisites:** Git is configured with your name and email (run `git config user.name` / `user.email` in this folder or use `--global`).
-
-### Remote
-
-This repo is hosted at [github.com/Michjkelly1o/tech-architect-blueprint](https://github.com/Michjkelly1o/tech-architect-blueprint).
-
-```bash
-git remote add origin https://github.com/Michjkelly1o/tech-architect-blueprint.git
-git push -u origin main
-```
-
-Use SSH if you prefer: `git@github.com:Michjkelly1o/tech-architect-blueprint.git`.
-
-### Deploy on Vercel
-
-1. Import this repository in [Vercel](https://vercel.com/new).
-2. Framework preset: **Next.js** (default). Root directory: repo root.
-3. **Environment variables:** add `OPENAI_API_KEY` (required for `/api/generate`). Do not commit `.env.local`; set the key only in the Vercel dashboard.
-4. Deploy. Production URL will be shown after the first build.
-
-Run `npm run build` locally before pushing when you change dependencies or configuration.
+[MIT](LICENSE) — free to use, modify, and distribute.

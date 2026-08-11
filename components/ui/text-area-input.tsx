@@ -53,20 +53,26 @@ export function TextAreaInput({
   const inputBoxClass = cn(
     'border border-solid flex flex-1 items-start overflow-clip px-[14px] py-[10px] relative rounded-[8px] w-full transition-all',
     // Disabled
-    disabled && 'bg-gray-50 border-gray-300 shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]',
+    disabled && 'bg-muted border-input shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]',
     // Destructive focused
-    !disabled && isDestructive && isFocused && 'bg-white border-red-200 shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05),0px_0px_0px_2px_#ffe2e2]',
+    !disabled &&
+      isDestructive &&
+      isFocused &&
+      'bg-card border-field-error-border shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)] ring-2 ring-field-error-ring',
     // Destructive not focused
-    !disabled && isDestructive && !isFocused && 'bg-white border-red-200 shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]',
+    !disabled && isDestructive && !isFocused && 'bg-card border-field-error-border shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]',
     // Normal focused
-    !disabled && !isDestructive && isFocused && 'bg-white border-stone-300 shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05),0px_0px_0px_2px_#f4f4f1]',
+    !disabled &&
+      !isDestructive &&
+      isFocused &&
+      'bg-card border-input shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)] ring-2 ring-muted',
     // Normal default
-    !disabled && !isDestructive && !isFocused && 'bg-white border-gray-300 shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]',
+    !disabled && !isDestructive && !isFocused && 'bg-card border-input shadow-[0px_1px_2px_0px_rgba(10,13,18,0.05)]',
   );
 
   const textareaClass = cn(
     'flex-1 font-normal text-base leading-6 w-full resize-none bg-transparent border-0 p-0 outline-none ring-0 focus:ring-0 focus-visible:ring-0',
-    disabled ? 'text-gray-400 cursor-not-allowed' : value ? 'text-stone-800' : 'text-gray-500 placeholder:text-gray-500',
+    disabled ? 'text-muted-foreground cursor-not-allowed' : value ? 'text-foreground' : 'text-muted-foreground placeholder:text-muted-foreground',
     // Hide scrollbar
     '[&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]',
   );
@@ -76,7 +82,7 @@ export function TextAreaInput({
       {/* Input with label wrapper */}
       <div className="flex flex-1 flex-col gap-[6px] items-start min-h-0 w-full">
         {label && (
-          <label htmlFor={id} className="font-medium text-sm leading-5 text-stone-800 whitespace-nowrap">
+          <label htmlFor={id} className="font-medium text-sm leading-5 text-foreground whitespace-nowrap">
             {label}
           </label>
         )}
@@ -98,10 +104,10 @@ export function TextAreaInput({
 
       {/* Hint or error text */}
       {isDestructive && error && (
-        <p className="font-normal text-sm leading-5 text-red-700 w-full">{error}</p>
+        <p className="font-normal text-sm leading-5 text-field-error-text w-full">{error}</p>
       )}
       {!isDestructive && hint && (
-        <p className="font-normal text-sm leading-5 text-gray-600 w-full">{hint}</p>
+        <p className="font-normal text-sm leading-5 text-muted-foreground w-full">{hint}</p>
       )}
     </div>
   );

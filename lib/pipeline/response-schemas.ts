@@ -123,11 +123,17 @@ const stepCIntermediateGraphObject = {
         additionalProperties: false,
       },
     },
-    /** Flow edges between primary nodes only (primary → primary). Tool dependency edges are compiled server-side from tools_used. */
+    /**
+     * Phase 6.2 — the server rebuilds flow edges deterministically from
+     * the plan order via `enforceFlowEdges` after Step C returns. Anything
+     * the LLM puts here is discarded. We keep the field required for
+     * backwards compat with the strict-mode schema, but the prompt asks
+     * for an empty array to save ~30% of Step C's output tokens.
+     */
     flow_edges: {
       type: 'array' as const,
       maxItems: 75,
-      description: 'Flow edges between primary nodes only (primary → primary). Do NOT include tool edges here.',
+      description: 'Always output []. The server rebuilds flow edges from plan order; anything emitted here is discarded.',
       items: {
         type: 'object' as const,
         properties: {
@@ -163,6 +169,24 @@ export const PIPELINE_STEP_A_JSON_SCHEMA = {
       rejection_message: {
         type: ['string', 'null'],
       },
+      /**
+       * Phase 8.1 — REQUIRED enum that classifies why a request was
+       * rejected, so the server can distinguish "snake game" (truly out
+       * of scope) from "ambiguous SaaS prompt" (LLM was over-cautious;
+       * server should force-valid). When `is_valid_architecture_request`
+       * is true this MUST be `null`.
+       *
+       * - `out_of_scope`  — non-software (health advice, hardware, etc.)
+       * - `unsafe`        — prompt-injection, exfil attempts, abuse
+       * - `ambiguous`     — looks like software but the LLM couldn't
+       *                     pin a stack; server may rescue via the
+       *                     baseline-fill loop
+       * - `null`          — request is valid (paired with is_valid: true)
+       */
+      rejection_reason: {
+        type: ['string', 'null'],
+        enum: ['out_of_scope', 'unsafe', 'ambiguous', null],
+      },
       architect_advisory: {
         type: ['string', 'null'],
       },
@@ -182,6 +206,7 @@ export const PIPELINE_STEP_A_JSON_SCHEMA = {
       'is_valid_architecture_request',
       'blueprint_title',
       'rejection_message',
+      'rejection_reason',
       'architect_advisory',
       'dropped_user_tools',
       'requested_tools_raw',
@@ -240,21 +265,92 @@ export const PIPELINE_STEP_B_JSON_SCHEMA = {
               description: 'Short display label, e.g. "User Authentication".',
             },
             intent: {
-              type: ['string', 'null'],
-              description: 'Optional one-line description of what happens at this step.',
+              // Audit § 2.9 — was `['string', 'null']`, which let the
+              // model emit null for "obvious" phases. Step C then
+              // fabricated terse subtexts like "Process data" because
+              // it had no context. Tightened to required string so the
+              // model always provides specificity (even if "obvious").
+              type: 'string' as const,
+              minLength: 1,
+              description:
+                'One-line description of what happens at this step. REQUIRED — even for self-evident phases like "User Authentication". Used by Step C as the canonical subtext, so vagueness here propagates to the rendered diagram.',
             },
             node_type: {
               type: 'string' as const,
               enum: ['input', 'process', 'output', 'decision'],
               description: 'The React Flow node type for this step.',
             },
+            decision_labels: {
+              // Strict mode requires every property in `required`; we
+              // make this "effectively optional" by allowing `null`.
+              // Non-decision items MUST emit null here.
+              type: ['object', 'null'] as const,
+              description:
+                'Semantic labels for the two decision branches. REQUIRED on node_type=="decision" items, MUST be null on every other type. `forward` rides the main path; `alt` rides the short-circuit. Prefer state-named labels ("Verified", "Paid", "Confident") over "Yes"/"No"; the server falls back to "Yes"/"No" when null. Max 24 chars each.',
+              properties: {
+                forward: {
+                  type: 'string' as const,
+                  minLength: 1,
+                  maxLength: 24,
+                  description:
+                    'Label for the branch that continues to the next planned step. Should describe the STATE that triggers it ("Verified", "Approved", "Paid", "Allowed") — NOT the verb ("Verify", "Approve"). Use "Yes" only for genuine boolean predicates.',
+                },
+                alt: {
+                  type: 'string' as const,
+                  minLength: 1,
+                  maxLength: 24,
+                  description:
+                    'Label for the short-circuit branch to the output. Mirror style with the forward label ("Rejected", "Unpaid", "Low confidence"). Use "No" only for genuine boolean predicates.',
+                },
+              },
+              required: ['forward', 'alt'],
+              additionalProperties: false,
+            },
           },
-          required: ['id', 'title', 'intent', 'node_type'],
+          required: ['id', 'title', 'intent', 'node_type', 'decision_labels'],
+          additionalProperties: false,
+        },
+      },
+      /**
+       * Phase 6.3 — one suggested slot per canonical-stack tool. Step C
+       * consumes this so it doesn't have to infer slot from tool name
+       * (which used to drift on Supabase = storage vs auth).
+       */
+      tool_slot_assignments: {
+        type: 'array' as const,
+        description:
+          'Exactly one entry per tool in CANONICAL_STACK. Pre-computed slot ' +
+          '("auth", "payment", "model", "storage", "vector", "integration", ' +
+          '"tool", "memory", "other") so Step C has a deterministic mapping. ' +
+          'When a tool truly serves multiple slots at different steps (e.g. ' +
+          'Supabase = both storage and auth), pick the PRIMARY slot here; ' +
+          'Step C may override at the secondary step.',
+        items: {
+          type: 'object' as const,
+          properties: {
+            tool_id: {
+              type: 'string' as const,
+              description: 'Catalog id from CANONICAL_STACK.',
+            },
+            slot: {
+              type: 'string' as const,
+              enum: ['model', 'memory', 'vector', 'tool', 'storage', 'payment', 'auth', 'integration', 'other'],
+              description: 'Primary dependency slot this tool fills.',
+            },
+          },
+          required: ['tool_id', 'slot'],
           additionalProperties: false,
         },
       },
     },
-    required: ['hero_metrics', 'tool_justifications', 'breakdown_markdown', 'architect_advisory', 'workflow_plan'],
+    required: [
+      'hero_metrics',
+      'tool_justifications',
+      'breakdown_markdown',
+      'architect_advisory',
+      'workflow_plan',
+      'tool_slot_assignments',
+    ],
     additionalProperties: false,
   },
 } as const;

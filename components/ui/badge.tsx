@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowUp } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Figma Node: 1619-2976
@@ -30,14 +30,14 @@ export interface BadgeProps {
 
 // Color → { bg, border, text, iconColor } maps
 const COLOR_STYLES: Record<BadgeColor, { bg: string; border: string; text: string }> = {
-  'Primary':   { bg: 'bg-stone-100',  border: 'border-stone-200',  text: 'text-stone-800' },
-  'Primary-2': { bg: '',              border: 'border-stone-300',   text: 'text-stone-700' },
-  'Gray':      { bg: 'bg-gray-100',   border: 'border-gray-200',   text: 'text-gray-700'  },
-  'Error':     { bg: 'bg-red-50',     border: 'border-red-200',    text: 'text-red-700'   },
-  'Warning':   { bg: 'bg-yellow-50',  border: 'border-yellow-200', text: 'text-yellow-700'},
-  'Success':   { bg: 'bg-green-50',   border: 'border-green-200',  text: 'text-green-700' },
-  'Purple':    { bg: 'bg-purple-50',  border: 'border-purple-200', text: 'text-purple-700'},
-  'Blue':      { bg: 'bg-blue-50',    border: 'border-blue-200',   text: 'text-blue-700'  },
+  'Primary':   { bg: 'bg-muted',  border: 'border-border',  text: 'text-foreground' },
+  'Primary-2': { bg: '',              border: 'border-input',   text: 'text-accent-foreground' },
+  'Gray':      { bg: 'bg-muted',   border: 'border-border',   text: 'text-muted-foreground'  },
+  'Error':     { bg: 'bg-status-error-bg',   border: 'border-status-error-border',   text: 'text-status-error-text'   },
+  'Warning':   { bg: 'bg-status-warning-bg', border: 'border-status-warning-border', text: 'text-status-warning-text' },
+  'Success':   { bg: 'bg-status-success-bg', border: 'border-status-success-border', text: 'text-status-success-text' },
+  'Purple':    { bg: 'bg-node-badge-decision-bg', border: 'border-node-badge-decision-border', text: 'text-node-badge-decision-text' },
+  'Blue':      { bg: 'bg-node-badge-output-bg',   border: 'border-node-badge-output-border',   text: 'text-node-badge-output-text'   },
 };
 
 // Size → { textSize, py, plLeft, prRight, plRight, prLeft }
@@ -65,7 +65,7 @@ export function Badge({
 
   const iconEl = (
     <div className="overflow-clip relative shrink-0 size-[12px] flex items-center justify-center">
-      <ArrowUp className={cn('size-3', text)} strokeWidth={2} />
+      <CheckCircle2 className={cn('size-3', text)} strokeWidth={2} />
     </div>
   );
 

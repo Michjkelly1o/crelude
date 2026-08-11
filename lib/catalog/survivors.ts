@@ -11,6 +11,13 @@ export const TOOL_CATEGORY_TO_SURVIVOR_FIELD: Record<ToolCategoryId, SurvivorFie
   email_and_messaging: 'email_survivor',
   analytics_and_monitoring: 'analytics_survivor',
   cms_and_content: 'cms_survivor',
+  // Dedicated survivor field per category. Previously these collapsed into
+  // `database_survivor` / `frontend_survivor` / `ui_dev_survivor`, which
+  // poisoned workspace recommendations: a data-scraping-only request would
+  // surface as a database stack in Step 2 output.
+  data_and_scraping: 'data_scraping_survivor',
+  devops_and_infrastructure: 'devops_survivor',
+  core_dev_tools: 'core_tools_survivor',
 } as const;
 
 const survivorFieldToCategory = Object.fromEntries(
