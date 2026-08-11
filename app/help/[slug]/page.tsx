@@ -54,7 +54,11 @@ function getSiteUrl(): string {
 function ogImageFor(article: HelpArticleFull, site: string): string {
   if (article.featuredImage?.asset) {
     try {
-      return urlForImage(article.featuredImage as never).width(1200).height(630).url();
+      const url = urlForImage(article.featuredImage as never)
+        ?.width(1200)
+        .height(630)
+        .url();
+      if (url) return url;
     } catch {
       /* fall through to default */
     }

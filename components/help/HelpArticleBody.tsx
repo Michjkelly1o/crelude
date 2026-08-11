@@ -107,7 +107,8 @@ const components: PortableTextComponents = {
     // Inline image from the article body — served via Sanity CDN.
     image: ({ value }) => {
       const img = value as { alt?: string; caption?: string };
-      const url = urlForImage(value).width(1200).url();
+      const url = urlForImage(value)?.width(1200).url();
+      if (!url) return null;
       return (
         <figure className="my-6">
           {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN URL, not a Next static asset; next/image would need remotePatterns config per project */}

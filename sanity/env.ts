@@ -28,14 +28,30 @@ export const apiVersion =
  * time. Real values arrive via env. `isSanityConfigured` is the gate the
  * rest of the code checks before hitting the Sanity API.
  */
-export const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? '';
-export const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET ?? '';
+/**
+ * Trim whitespace AND surrounding quotes. Guards against env values pasted
+ * WITH quotes into a host like Vercel (e.g. `"bgn2kkbu"`) — Vercel keeps them
+ * literally, and Sanity then rejects the id with "projectId can only contain
+ * a-z, 0-9 and dashes", crashing the build. Locally, Next strips quotes from
+ * .env files, so the bug only shows up in prod.
+ */
+function cleanEnv(v: string | undefined): string {
+  return (v ?? '').trim().replace(/^['"]|['"]$/g, '').trim();
+}
+
+export const projectId = cleanEnv(process.env.NEXT_PUBLIC_SANITY_PROJECT_ID);
+export const dataset = cleanEnv(process.env.NEXT_PUBLIC_SANITY_DATASET);
 
 /** Server-only. Undefined is fine — published reads don't need it. */
 export const readToken = process.env.SANITY_API_READ_TOKEN;
 
 /**
- * True only when both required public values are present. Everything
- * that talks to Sanity checks this first and no-ops gracefully when false.
+ * True only when the project is configured with a VALID project id (Sanity
+ * ids are lowercase alphanumeric + dashes) AND a dataset. Validating the
+ * FORMAT — not just presence — means a placeholder, typo, or leftover-quoted
+ * value degrades to the static Help Center fallback instead of throwing at
+ * build time. Every module that touches Sanity checks this first.
  */
-export const isSanityConfigured = projectId.length > 0 && dataset.length > 0;
+const PROJECT_ID_RE = /^[a-z0-9-]+$/;
+export const isSanityConfigured =
+  PROJECT_ID_RE.test(projectId) && dataset.length > 0;

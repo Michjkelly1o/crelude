@@ -12,10 +12,15 @@
 import imageUrlBuilder from '@sanity/image-url';
 import type { SanityImageSource } from '@sanity/image-url';
 
-import { dataset, projectId } from '@/sanity/env';
+import { dataset, isSanityConfigured, projectId } from '@/sanity/env';
 
-const builder = imageUrlBuilder({ projectId, dataset });
+// Only construct the builder when Sanity is actually configured. An empty or
+// invalid projectId makes `imageUrlBuilder` throw AT MODULE LOAD ("projectId
+// can only contain a-z, 0-9 and dashes") — which crashed the /help/[slug]
+// build. Guarding here mirrors the null-client pattern in lib/sanity/client.ts.
+const builder = isSanityConfigured ? imageUrlBuilder({ projectId, dataset }) : null;
 
+/** Image-URL builder for a Sanity image ref, or `null` when Sanity isn't configured. */
 export function urlForImage(source: SanityImageSource) {
-  return builder.image(source).auto('format').fit('max');
+  return builder ? builder.image(source).auto('format').fit('max') : null;
 }
